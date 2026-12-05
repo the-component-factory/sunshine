@@ -59,9 +59,15 @@ class SunshineCurrentAppCoverImage(SunshineEntity, ImageEntity):
     @override
     async def async_image(self) -> bytes | None:
         """Return the cover of the running app."""
-        if self._cover is None:
-            self._cover = await self._async_fetch_cover()
-        return self._cover
+        if self._cover is not None:
+            return self._cover
+        app_id = self._app_id
+        cover = await self._async_fetch_cover()
+        # A poll can change the app while the fetch runs. Do not keep the
+        # cover of the old app for the new one.
+        if self._app_id == app_id:
+            self._cover = cover
+        return cover
 
     async def _async_fetch_cover(self) -> bytes | None:
         try:

@@ -230,3 +230,28 @@ async def test_cover_error(
     mock_sunshine_client.get_cover.side_effect = None
     mock_sunshine_client.get_apps.side_effect = None
     assert await _fetch_image(hass_client) == (HTTPStatus.OK, COVER)
+
+
+async def test_app_change_during_fetch(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+) -> None:
+    """Test that a cover is not cached when the app changes during the fetch."""
+    await setup_integration(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.coordinator
+
+    async def _change_app(app: App) -> bytes:
+        mock_sunshine_client.get_server_info.return_value = _server_info(DESKTOP_ID)
+        await coordinator.async_refresh()
+        mock_sunshine_client.get_cover.side_effect = None
+        return COVER
+
+    mock_sunshine_client.get_cover.side_effect = _change_app
+    mock_sunshine_client.get_cover.return_value = b"desktop"
+
+    assert await _fetch_image(hass_client) == (HTTPStatus.OK, COVER)
+    assert await _fetch_image(hass_client) == (HTTPStatus.OK, b"desktop")
+    mock_sunshine_client.get_cover.assert_awaited_with(_app("Desktop", DESKTOP_ID, 0))
+    assert mock_sunshine_client.get_cover.await_count == 2
