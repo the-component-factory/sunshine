@@ -19,6 +19,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sunshine.const import CONF_PORT_SETTINGS, DOMAIN
 
+from . import setup_integration
 from .conftest import UNIQUE_ID
 
 USER_INPUT = {
@@ -230,3 +231,57 @@ async def test_zeroconf_not_sunshine(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "not_sunshine"
+
+
+async def test_reauth_flow(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test entering new credentials after a rejected login."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reauth_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reauth_confirm"
+
+    mock_sunshine_client.get_system_info.side_effect = SunshineAuthenticationError
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    mock_sunshine_client.get_system_info.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "new-user", CONF_PASSWORD: "new-pass"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert mock_config_entry.data == {
+        CONF_HOST: "192.168.1.2",
+        CONF_USERNAME: "new-user",
+        CONF_PASSWORD: "new-pass",
+        CONF_PORT: 47989,
+    }
+
+
+async def test_reauth_unique_id_mismatch(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that reauth aborts when the host runs a different Sunshine."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reauth_flow(hass)
+
+    mock_sunshine_client.get_server_info.return_value = ServerInfo(
+        unique_id="FEDCBA9876543210",
+        hostname="other-pc",
+        current_app_id=0,
+        is_sunshine=True,
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "pass"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unique_id_mismatch"

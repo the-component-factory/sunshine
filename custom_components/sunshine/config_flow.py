@@ -1,5 +1,6 @@
 """Config flow for the Sunshine integration."""
 
+from collections.abc import Mapping
 from typing import Any
 
 from aiosunshine import (
@@ -134,5 +135,38 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
                 STEP_CREDENTIALS_DATA_SCHEMA, user_input
             ),
             description_placeholders=self.context["title_placeholders"],
+            errors=errors,
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle a rejected login."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for new Web UI credentials."""
+        errors: dict[str, str] = {}
+        reauth_entry = self._get_reauth_entry()
+        if user_input is not None:
+            info, errors = await self._async_validate(
+                {**reauth_entry.data, **user_input}
+            )
+            if info is not None:
+                await self.async_set_unique_id(info.unique_id)
+                self._abort_if_unique_id_mismatch()
+                return self.async_update_reload_and_abort(
+                    reauth_entry, data_updates=user_input
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_CREDENTIALS_DATA_SCHEMA,
+                user_input or {CONF_USERNAME: reauth_entry.data[CONF_USERNAME]},
+            ),
+            description_placeholders={"name": reauth_entry.title},
             errors=errors,
         )

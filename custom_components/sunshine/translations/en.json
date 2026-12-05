@@ -36,6 +36,17 @@
           "username": "The username you use to log in to the Sunshine Web UI.",
           "password": "The password you use to log in to the Sunshine Web UI."
         }
+      },
+      "reauth_confirm": {
+        "description": "Sunshine on {name} rejected the login. Enter the current credentials of the Sunshine Web UI.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The username you use to log in to the Sunshine Web UI.",
+          "password": "The password you use to log in to the Sunshine Web UI."
+        }
       }
     },
     "error": {
@@ -46,7 +57,9 @@
     "abort": {
       "already_configured": "Device is already configured",
       "cannot_connect": "Failed to connect",
-      "not_sunshine": "The discovered device is not a Sunshine host."
+      "not_sunshine": "The discovered device is not a Sunshine host.",
+      "reauth_successful": "Re-authentication was successful",
+      "unique_id_mismatch": "The host now runs a different Sunshine installation. Add it as a new Sunshine host."
     }
   },
   "entity": {
