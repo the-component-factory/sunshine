@@ -127,6 +127,11 @@
         "name": "Current app cover"
       }
     },
+    "select": {
+      "app": {
+        "name": "App"
+      }
+    },
     "sensor": {
       "current_app": {
         "name": "Current app"
@@ -144,6 +149,15 @@
     }
   },
   "exceptions": {
+    "access_turned_off": {
+      "message": "Home Assistant cannot launch apps, because its access is turned off in Sunshine. Turn on the Home Assistant access switch."
+    },
+    "app_running": {
+      "message": "Sunshine already runs an app. Close the app first."
+    },
+    "certificate_changed": {
+      "message": "Home Assistant cannot launch apps, because Sunshine uses a different certificate than during pairing."
+    },
     "command_failed": {
       "message": "An error occurred while sending the command to Sunshine."
     },
@@ -156,11 +170,17 @@
     "latest_release_failed": {
       "message": "An error occurred while fetching the latest Sunshine release from GitHub."
     },
+    "launch_failed": {
+      "message": "Sunshine did not launch {app}."
+    },
     "multiple_pending_pairings": {
       "message": "More than one Moonlight client waits to pair. Set the pairing ID."
     },
     "no_pending_pairing": {
       "message": "No Moonlight client waits to pair."
+    },
+    "not_paired": {
+      "message": "Home Assistant cannot launch apps, because it is not paired with Sunshine."
     },
     "pairing_failed": {
       "message": "Pairing with {name} failed. Make sure that the PIN is correct and that Moonlight still shows it."

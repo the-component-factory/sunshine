@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 from aiosunshine import (
     App,
     ClientIdentity,
+    GameStreamApp,
     PairedClient,
     PairingResult,
     PendingPairing,
@@ -28,6 +29,7 @@ from custom_components.sunshine.const import (
 )
 
 UNIQUE_ID = "0123456789ABCDEF"
+MAC_ADDRESS = "00:1A:2B:3C:4D:5E"
 COVER = b"\x89PNG\r\n\x1a\nsteam-big-picture"
 STEAM_DECK_UUID = "6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01"
 TV_UUID = "1B2C3D4E-5F60-4718-89AB-CDEF01234567"
@@ -115,6 +117,19 @@ def mock_sunshine_client(
                 has_cover=True,
                 id_uses_index=False,
             ),
+        ]
+        client.get_paired_server_info.return_value = ServerInfo(
+            unique_id=UNIQUE_ID,
+            hostname="gaming-pc",
+            current_app_id=881448767,
+            https_port=47984,
+            is_sunshine=True,
+            mac_address=MAC_ADDRESS,
+            paired=True,
+        )
+        client.get_app_list.return_value = [
+            GameStreamApp(id=1520446137, title="Desktop", hdr_supported=False),
+            GameStreamApp(id=881448767, title="Steam Big Picture", hdr_supported=True),
         ]
         client.get_cover.return_value = COVER
         client.get_pending_pairings.return_value = pending_pairings

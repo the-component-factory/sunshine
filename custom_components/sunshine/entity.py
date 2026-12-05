@@ -1,9 +1,13 @@
 """Base entity for the Sunshine integration."""
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import (
+    CONNECTION_NETWORK_MAC,
+    DeviceInfo,
+    format_mac,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_MAC, DOMAIN
 from .coordinator import SunshineCoordinator
 
 
@@ -27,3 +31,7 @@ class SunshineEntity(CoordinatorEntity[SunshineCoordinator]):
             sw_version=coordinator.system_info.version,
             configuration_url=str(coordinator.client.web_ui_url),
         )
+        if mac_address := coordinator.config_entry.data.get(CONF_MAC):
+            self._attr_device_info["connections"] = {
+                (CONNECTION_NETWORK_MAC, format_mac(mac_address))
+            }
