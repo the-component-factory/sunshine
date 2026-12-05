@@ -16,7 +16,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SWITCH]
 
 
 def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> SunshineClient:

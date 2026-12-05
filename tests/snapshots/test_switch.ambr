@@ -1,0 +1,101 @@
+# serializer version: 1
+# name: test_entities[switch.gaming_pc_living_room_tv_access-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('sunshine', '0123456789ABCDEF')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.gaming_pc_living_room_tv_access',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Living room TV access',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Living room TV access',
+    'platform': 'sunshine',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'client_access',
+    'unique_id': '0123456789ABCDEF_client_1B2C3D4E-5F60-4718-89AB-CDEF01234567',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[switch.gaming_pc_living_room_tv_access-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'gaming-pc Living room TV access',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.gaming_pc_living_room_tv_access',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[switch.gaming_pc_steam_deck_access-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('sunshine', '0123456789ABCDEF')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.gaming_pc_steam_deck_access',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Steam Deck access',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Steam Deck access',
+    'platform': 'sunshine',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'client_access',
+    'unique_id': '0123456789ABCDEF_client_6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[switch.gaming_pc_steam_deck_access-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'gaming-pc Steam Deck access',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.gaming_pc_steam_deck_access',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---

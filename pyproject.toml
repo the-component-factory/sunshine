@@ -31,6 +31,7 @@ select = ["ALL"]
 ignore = [
   "ANN401", # Opinioated warning on disallowing dynamically typed expressions
   "ARG001", # Home Assistant platform setup functions have a fixed signature
+  "ARG002", # Home Assistant entity methods have a fixed signature
   "COM812", # Conflicts with other rules
   "CPY001", # This project doesn't use copyright headers
   "D203", # Conflicts with other rules

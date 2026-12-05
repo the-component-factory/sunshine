@@ -1,8 +1,10 @@
 """Data update coordinator for the Sunshine integration."""
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from aiosunshine import (
+    PairedClient,
     ServerInfo,
     SunshineAuthenticationError,
     SunshineClient,
@@ -19,7 +21,15 @@ from .const import DOMAIN, LOGGER
 type SunshineConfigEntry = ConfigEntry[SunshineCoordinator]
 
 
-class SunshineCoordinator(DataUpdateCoordinator[ServerInfo]):
+@dataclass(frozen=True)
+class SunshineData:
+    """Data from the Sunshine host."""
+
+    server_info: ServerInfo
+    clients: dict[str, PairedClient]
+
+
+class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
     """Poll the Sunshine server state."""
 
     config_entry: SunshineConfigEntry
@@ -46,8 +56,13 @@ class SunshineCoordinator(DataUpdateCoordinator[ServerInfo]):
         except SunshineError as err:
             raise UpdateFailed(str(err)) from err
 
-    async def _async_update_data(self) -> ServerInfo:
+    async def _async_update_data(self) -> SunshineData:
         try:
-            return await self.client.get_server_info()
+            server_info = await self.client.get_server_info()
+            clients = await self.client.get_paired_clients()
         except SunshineError as err:
             raise UpdateFailed(str(err)) from err
+        return SunshineData(
+            server_info=server_info,
+            clients={client.uuid: client for client in clients},
+        )

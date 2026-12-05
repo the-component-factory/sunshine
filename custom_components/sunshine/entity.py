@@ -19,7 +19,7 @@ class SunshineEntity(CoordinatorEntity[SunshineCoordinator]):
         self._attr_unique_id = f"{unique_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, unique_id)},
-            name=coordinator.data.hostname,
+            name=coordinator.data.server_info.hostname,
             manufacturer="LizardByte",
             model="Sunshine",
             sw_version=coordinator.system_info.version,
