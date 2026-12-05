@@ -95,6 +95,27 @@
         "name": "Close app"
       }
     },
+    "event": {
+      "pairing_request": {
+        "name": "Pairing request",
+        "state_attributes": {
+          "address": {
+            "name": "Address"
+          },
+          "client_name": {
+            "name": "Client name"
+          },
+          "event_type": {
+            "state": {
+              "requested": "Requested"
+            }
+          },
+          "pairing_id": {
+            "name": "Pairing ID"
+          }
+        }
+      }
+    },
     "sensor": {
       "current_app": {
         "name": "Current app"
@@ -121,8 +142,58 @@
     "latest_release_failed": {
       "message": "An error occurred while fetching the latest Sunshine release from GitHub."
     },
+    "multiple_pending_pairings": {
+      "message": "More than one Moonlight client waits to pair. Set the pairing ID."
+    },
+    "no_pending_pairing": {
+      "message": "No Moonlight client waits to pair."
+    },
+    "pairing_failed": {
+      "message": "Pairing with {name} failed. Make sure that the PIN is correct and that Moonlight still shows it."
+    },
+    "pairing_not_found": {
+      "message": "No Moonlight client with pairing ID {pairing_id} waits to pair."
+    },
     "update_failed": {
       "message": "An error occurred while fetching data from Sunshine."
+    }
+  },
+  "services": {
+    "cancel_pairing": {
+      "name": "Cancel pairing",
+      "description": "Rejects a pairing request of a Moonlight client.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Sunshine host",
+          "description": "The Sunshine host that received the pairing request."
+        },
+        "pairing_id": {
+          "name": "Pairing ID",
+          "description": "The ID of the pairing request. Leave it empty if only one client waits to pair."
+        }
+      }
+    },
+    "pair": {
+      "name": "Pair",
+      "description": "Pairs a Moonlight client with the PIN that Moonlight shows.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Sunshine host",
+          "description": "The Sunshine host that received the pairing request."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The name that Sunshine stores for the client. The default is the name that Moonlight sends."
+        },
+        "pairing_id": {
+          "name": "Pairing ID",
+          "description": "The ID of the pairing request. Leave it empty if only one client waits to pair."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "The 4-digit PIN that Moonlight shows."
+        }
+      }
     }
   }
 }

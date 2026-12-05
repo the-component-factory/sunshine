@@ -3,7 +3,14 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
-from aiosunshine import App, PairedClient, Release, ServerInfo, SystemInfo
+from aiosunshine import (
+    App,
+    PairedClient,
+    PendingPairing,
+    Release,
+    ServerInfo,
+    SystemInfo,
+)
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -13,6 +20,16 @@ from custom_components.sunshine.const import DOMAIN
 UNIQUE_ID = "0123456789ABCDEF"
 STEAM_DECK_UUID = "6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01"
 TV_UUID = "1B2C3D4E-5F60-4718-89AB-CDEF01234567"
+STEAM_DECK_PAIRING = PendingPairing(
+    id="0123456789abcdef0123456789abcdef",
+    name="Steam Deck",
+    address="192.168.1.42",
+)
+PHONE_PAIRING = PendingPairing(
+    id="fedcba9876543210fedcba9876543210",
+    name="Phone",
+    address="192.168.1.43",
+)
 
 
 @pytest.fixture
@@ -25,7 +42,15 @@ def mock_setup_entry() -> Generator[AsyncMock]:
 
 
 @pytest.fixture
-def mock_sunshine_client() -> Generator[AsyncMock]:
+def pending_pairings() -> list[PendingPairing]:
+    """Return the pending pairing requests. Parametrize to change them."""
+    return []
+
+
+@pytest.fixture
+def mock_sunshine_client(
+    pending_pairings: list[PendingPairing],
+) -> Generator[AsyncMock]:
     """Mock the Sunshine client."""
     with patch(
         "custom_components.sunshine.SunshineClient", autospec=True
@@ -46,6 +71,7 @@ def mock_sunshine_client() -> Generator[AsyncMock]:
             App(name="Desktop", id=1520446137),
             App(name="Steam Big Picture", id=881448767),
         ]
+        client.get_pending_pairings.return_value = pending_pairings
         client.get_system_info.return_value = SystemInfo(
             version="2025.628.4510", platform="windows"
         )

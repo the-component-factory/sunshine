@@ -79,6 +79,7 @@ async def test_setup_errors(
     [
         pytest.param("get_server_info", id="server_info"),
         pytest.param("get_paired_clients", id="paired_clients"),
+        pytest.param("get_pending_pairings", id="pending_pairings"),
     ],
 )
 async def test_update_invalid_auth_starts_reauth(

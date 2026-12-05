@@ -10,6 +10,8 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 - **Restart** button: restarts Sunshine.
 - **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
 - **Sunshine version** update entity: shows the installed version of Sunshine and the latest release on GitHub, with the release notes. It does not install updates. Use the Sunshine installer or your package manager to update.
+- **Pairing request** event: fires when a Moonlight client asks to pair. The event has the name and the address of the client, and the pairing ID. Each request fires once.
+- **Pair** and **Cancel pairing** actions: enter the PIN that Moonlight shows, or reject the request. See [Actions](#actions).
 
 The integration polls Sunshine every 10 seconds. It checks the installed version and the latest release every 3 hours.
 
@@ -37,11 +39,34 @@ To add a host by hand, go to **Settings** > **Devices & services** > **Add integ
 - **Username** and **Password**: the credentials of the Sunshine Web UI.
 - **Port settings** > **Port**: the Port setting in Sunshine. The default is 47989. Change it only if you changed it in Sunshine.
 
+## Actions
+
+### `sunshine.pair`
+
+Pairs a Moonlight client. When you select **Pair** in Moonlight, Moonlight shows a 4-digit PIN and waits. Send this PIN to Sunshine with this action.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `config_entry_id` | Yes | The Sunshine host. |
+| `pin` | Yes | The 4-digit PIN that Moonlight shows. |
+| `pairing_id` | No | The ID of the pairing request, from the **Pairing request** event. Leave it empty if only one client waits to pair. |
+| `name` | No | The name that Sunshine stores for the client. The default is the name that Moonlight sends. |
+
+### `sunshine.cancel_pairing`
+
+Rejects a pairing request. Moonlight then shows that pairing failed.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `config_entry_id` | Yes | The Sunshine host. |
+| `pairing_id` | No | The ID of the pairing request. Leave it empty if only one client waits to pair. |
+
 ## Use cases
 
 - Set screen time for your kids. Turn off the access switch of their device at bedtime, and turn it on again in the morning.
 - Save power. Close the app that runs on the gaming PC when nobody is home.
 - Know when someone plays. Get a notification when an app starts, or show the **App running** state on a dashboard.
+- Pair a new Moonlight client from your phone. Get a notification when the client asks to pair, and reply with the PIN.
 - Fix a stuck host. Press **Restart** to restart Sunshine without access to the computer.
 
 ## Examples
@@ -111,12 +136,61 @@ automation:
           message: "An app started on the gaming PC."
 ```
 
+### Pair a Moonlight client from a phone notification
+
+When a Moonlight client asks to pair, this automation sends a notification to the Home Assistant Companion app. Reply to the notification with the PIN that Moonlight shows. Replace `notify.mobile_app_my_phone` with the notify action of your phone.
+
+```yaml
+automation:
+  - alias: "Pair a Moonlight client from my phone"
+    mode: parallel
+    triggers:
+      - trigger: event.received
+        target:
+          entity_id: event.gaming_pc_pairing_request
+        options:
+          event_type:
+            - requested
+    actions:
+      - variables:
+          pairing_id: "{{ trigger.to_state.attributes.pairing_id }}"
+          reply_action: "SUNSHINE_PAIR_{{ pairing_id }}"
+      - action: notify.mobile_app_my_phone
+        data:
+          title: "Moonlight pairing request"
+          message: >-
+            {{ trigger.to_state.attributes.client_name }}
+            ({{ trigger.to_state.attributes.address }}) asks to pair with the gaming PC.
+          data:
+            actions:
+              - action: "{{ reply_action }}"
+                title: "Pair"
+                behavior: textInput
+                textInputButtonTitle: "Pair"
+                textInputPlaceholder: "PIN"
+      - wait_for_trigger:
+          - trigger: event
+            event_type: mobile_app_notification_action
+            event_data:
+              action: "{{ reply_action }}"
+        timeout:
+          minutes: 5
+        continue_on_timeout: false
+      - action: sunshine.pair
+        data:
+          config_entry_id: "{{ config_entry_id('event.gaming_pc_pairing_request') }}"
+          pairing_id: "{{ pairing_id }}"
+          pin: "{{ wait.trigger.event.data.reply_text }}"
+```
+
 ## Limitations
 
 - The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
 - Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
+- The **Pairing request** event can fire up to 10 seconds after Moonlight asks to pair, because the integration polls Sunshine.
+- When pairing fails, the **Pair** action can take 10 seconds to report the error. Sunshine waits for Moonlight before it answers.
 
 ## Troubleshooting
 
@@ -149,6 +223,13 @@ This is the expected behavior. Sunshine reports that an app runs, not that a str
 ### Sunshine version is unavailable
 
 The update check failed. Home Assistant tries again after 3 hours. Make sure that Home Assistant can connect to `api.github.com`. GitHub allows 60 requests per hour from one IP address without a login. Other devices on your network that use the GitHub API share this limit.
+
+### Pairing failed
+
+Sunshine did not pair the client. Do these checks:
+
+1. Make sure that you entered the PIN that Moonlight shows now. Moonlight shows a new PIN each time you select **Pair**.
+2. Make sure that Moonlight still shows the PIN. If Moonlight shows that pairing failed, select **Pair** in Moonlight again and use the new PIN.
 
 ### Home Assistant does not find the host
 

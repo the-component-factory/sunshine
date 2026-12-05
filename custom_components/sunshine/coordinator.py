@@ -6,6 +6,7 @@ from datetime import timedelta
 from aiosunshine import (
     App,
     PairedClient,
+    PendingPairing,
     Release,
     ServerInfo,
     SunshineAuthenticationError,
@@ -39,6 +40,7 @@ class SunshineData:
     server_info: ServerInfo
     clients: dict[str, PairedClient]
     current_app: str | None
+    pending_pairings: dict[str, PendingPairing]
 
 
 class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
@@ -80,6 +82,7 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
         try:
             server_info = await self.client.get_server_info()
             clients = await self.client.get_paired_clients()
+            pending_pairings = await self.client.get_pending_pairings()
             app_id = server_info.current_app_id
             # A new name or cover gives an app a new ID.
             if server_info.streaming and app_id not in self._app_names:
@@ -98,6 +101,7 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             server_info=server_info,
             clients={client.uuid: client for client in clients},
             current_app=self._app_names.get(app_id) if server_info.streaming else None,
+            pending_pairings={pairing.id: pairing for pairing in pending_pairings},
         )
 
     async def _async_fetch_apps(self) -> None:

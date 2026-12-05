@@ -1,5 +1,5 @@
 # serializer version: 1
-# name: test_diagnostics
+# name: test_diagnostics[pending_pairings0]
   dict({
     'apps': list([
       dict({
@@ -29,6 +29,13 @@
       'port': 47989,
       'username': '**REDACTED**',
     }),
+    'pending_pairings': list([
+      dict({
+        'address': '192.168.1.42',
+        'id': '0123456789abcdef0123456789abcdef',
+        'name': 'Steam Deck',
+      }),
+    ]),
     'server_info': dict({
       'current_app_id': 881448767,
       'hostname': 'gaming-pc',

@@ -8,8 +8,10 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from syrupy.assertion import SnapshotAssertion
 
 from . import setup_integration
+from .conftest import STEAM_DECK_PAIRING
 
 
+@pytest.mark.parametrize("pending_pairings", [[STEAM_DECK_PAIRING]])
 @pytest.mark.usefixtures("mock_sunshine_client")
 async def test_diagnostics(
     hass: HomeAssistant,

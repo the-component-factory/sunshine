@@ -12,22 +12,29 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
+from .const import DOMAIN
 from .coordinator import (
     SunshineConfigEntry,
     SunshineCoordinator,
     SunshineRuntimeData,
     SunshineUpdateCoordinator,
 )
+from .services import async_setup_services
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.EVENT,
     Platform.SENSOR,
     Platform.SWITCH,
     Platform.UPDATE,
 ]
+
+CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
 
 
 def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> SunshineClient:
@@ -40,6 +47,12 @@ def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> SunshineClien
         gamestream_port=data[CONF_PORT],
         web_ui_port=data[CONF_PORT] + 1,
     )
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the Sunshine actions."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> bool:
