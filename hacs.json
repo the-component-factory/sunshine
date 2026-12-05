@@ -1,6 +1,6 @@
 {
   "name": "Sunshine",
-  "homeassistant": "2025.2.0",
+  "homeassistant": "2026.12.0",
   "zip_release": true,
   "filename": "sunshine.zip"
 }

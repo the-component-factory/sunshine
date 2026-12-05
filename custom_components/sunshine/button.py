@@ -17,6 +17,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 from .entity import SunshineEntity
 
+PARALLEL_UPDATES = 1
+
 
 @dataclass(frozen=True, kw_only=True)
 class SunshineButtonEntityDescription(ButtonEntityDescription):
