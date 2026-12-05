@@ -33,6 +33,125 @@ To add a host by hand, go to **Settings** > **Devices & services** > **Add integ
 - **Username** and **Password**: the credentials of the Sunshine Web UI.
 - **Port settings** > **Port**: the Port setting in Sunshine. The default is 47989. Change it only if you changed it in Sunshine.
 
+## Use cases
+
+- Set screen time for your kids. Turn off the access switch of their device at bedtime, and turn it on again in the morning.
+- Save power. Close the app that runs on the gaming PC when nobody is home.
+- Know when someone plays. Get a notification when an app starts, or show the **App running** state on a dashboard.
+- Fix a stuck host. Press **Restart** to restart Sunshine without access to the computer.
+
+## Examples
+
+The entity IDs below are for a host with the name "Gaming PC" and a Moonlight client with the name "Steam Deck". Your entity IDs use the names of your host and clients.
+
+### Block a client at bedtime
+
+This automation blocks the Steam Deck at 21:00. If it streams, Sunshine ends the stream. At 07:00, the automation allows the Steam Deck again.
+
+```yaml
+automation:
+  - alias: "Block the Steam Deck at bedtime"
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.gaming_pc_steam_deck_access
+  - alias: "Allow the Steam Deck in the morning"
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.gaming_pc_steam_deck_access
+```
+
+### Close the app when nobody is home
+
+The app keeps running after Moonlight disconnects. This automation closes it 15 minutes after the last person leaves home.
+
+```yaml
+automation:
+  - alias: "Close the Sunshine app when nobody is home"
+    triggers:
+      - trigger: numeric_state
+        entity_id: zone.home
+        below: 1
+        for:
+          minutes: 15
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.gaming_pc_app_running
+        state: "on"
+    actions:
+      - action: button.press
+        target:
+          entity_id: button.gaming_pc_close_app
+```
+
+### Send a notification when an app starts
+
+```yaml
+automation:
+  - alias: "Notify when an app starts on the gaming PC"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.gaming_pc_app_running
+        from: "off"
+        to: "on"
+    actions:
+      - action: notify.notify
+        data:
+          message: "An app started on the gaming PC."
+```
+
 ## Limitations
 
 - The integration does not show which app streams. Sunshine reports only an app ID, and the integration cannot map that ID to a name.
+
+## Troubleshooting
+
+### Failed to connect
+
+Home Assistant cannot reach Sunshine. Do these checks:
+
+1. Make sure that Sunshine runs on the computer.
+2. Make sure that the host is correct. Use an IP address if the hostname does not resolve.
+3. Make sure that the port is the Port setting in Sunshine. The default is 47989.
+4. Make sure that the firewall on the computer allows connections from Home Assistant. The integration uses two ports:
+   - The base port (default 47989) over HTTP. This port gives the server information and needs no login.
+   - The base port + 1 (default 47990) over HTTPS. This is the Web UI port. It gives the client list and the controls.
+
+The Web UI uses a self-signed certificate. The integration accepts this certificate. You do not have to replace it.
+
+### Invalid authentication
+
+Sunshine rejected the username or password. Use the credentials that you use to log in to the Sunshine Web UI. These are not the credentials of the computer or of a Moonlight client.
+
+If you did not set a username in Sunshine yet, Sunshine sends all requests to its welcome page. Open the Web UI at `https://<host>:47990`, create a username and a password, and then add the integration.
+
+If you change the credentials in Sunshine after setup, Sunshine rejects the old login. Home Assistant then asks you for the new credentials. Go to **Settings** > **Devices & services** and follow the prompt on the Sunshine card.
+
+### App running stays on
+
+This is the expected behavior. Sunshine reports that an app runs, not that a stream is active. The app keeps running after Moonlight disconnects. To stop it, quit the app in Moonlight or press **Close app**.
+
+### Home Assistant does not find the host
+
+Sunshine announces itself with zeroconf (`_nvstream._tcp`). Discovery does not work in these cases:
+
+- Home Assistant and the computer are on different networks or VLANs. mDNS traffic does not cross networks by default.
+- The firewall on the computer blocks mDNS (UDP port 5353).
+- The host is not Sunshine. Home Assistant ignores other GameStream hosts.
+
+You can always add the host by hand. See [Configuration](#configuration).
+
+## Removal
+
+1. Go to **Settings** > **Devices & services** and select **Sunshine**.
+2. Select the three dots next to the host, and then select **Delete**.
+3. Optional: to remove the integration files, go to **Settings** > **Marketplace**, open **Sunshine**, and select **Remove**. Then restart Home Assistant.
+
+The integration makes no changes in Sunshine that you must undo. Moonlight clients that you blocked stay blocked. To allow them again, use the Sunshine Web UI.
