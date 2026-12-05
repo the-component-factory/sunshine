@@ -51,8 +51,8 @@
   },
   "entity": {
     "binary_sensor": {
-      "streaming": {
-        "name": "Streaming"
+      "app_running": {
+        "name": "App running"
       }
     },
     "button": {
