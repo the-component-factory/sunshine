@@ -62,6 +62,7 @@ def mock_sunshine_client(
             unique_id=UNIQUE_ID,
             hostname="gaming-pc",
             current_app_id=881448767,
+            https_port=47984,
             is_sunshine=True,
         )
         client.get_paired_clients.return_value = [
