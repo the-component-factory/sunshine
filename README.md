@@ -7,6 +7,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 - **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
+- **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
 
 The integration polls Sunshine every 10 seconds.
 

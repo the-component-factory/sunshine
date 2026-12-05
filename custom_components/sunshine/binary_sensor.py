@@ -40,4 +40,4 @@ class SunshineAppRunningBinarySensor(SunshineEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         """Return true if an app is running."""
-        return self.coordinator.data.streaming
+        return self.coordinator.data.server_info.streaming

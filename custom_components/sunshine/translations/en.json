@@ -59,6 +59,11 @@
       "close_app": {
         "name": "Close app"
       }
+    },
+    "switch": {
+      "client_access": {
+        "name": "{name} access"
+      }
     }
   }
 }
