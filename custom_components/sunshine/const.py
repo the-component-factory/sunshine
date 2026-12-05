@@ -17,4 +17,6 @@ CONF_CLIENT_CERTIFICATE = "client_certificate"
 CONF_CLIENT_PRIVATE_KEY = "client_private_key"
 CONF_SERVER_CERTIFICATE = "server_certificate"
 CONF_CLIENT_UUID = "client_uuid"
+# The MAC address that Sunshine reports to a paired client.
+CONF_MAC = "mac"
 PAIRING_CLIENT_NAME = "Home Assistant"

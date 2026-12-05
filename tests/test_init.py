@@ -3,21 +3,29 @@
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
-from aiosunshine import SunshineAuthenticationError, SunshineConnectionError
+from aiosunshine import (
+    ServerInfo,
+    SunshineAuthenticationError,
+    SunshineCertificateMismatchError,
+    SunshineConnectionError,
+)
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.sunshine.const import CONF_CLIENT_UUID
+from custom_components.sunshine.const import CONF_CLIENT_UUID, CONF_MAC, DOMAIN
 
 from . import setup_integration
 from .conftest import (
     CLIENT_IDENTITY,
     HOME_ASSISTANT_UUID,
+    MAC_ADDRESS,
     PAIRING_DATA,
     SERVER_CERTIFICATE,
+    UNIQUE_ID,
 )
 
 
@@ -177,3 +185,91 @@ async def test_remove_entry_without_client_uuid(
     await setup_integration(hass, mock_config_entry)
     await hass.config_entries.async_remove(mock_config_entry.entry_id)
     mock_sunshine_client.unpair_client.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("mock_sunshine_client")
+async def test_mac_address_connection(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """Test that the device gets the MAC address from the paired server info."""
+    await setup_integration(hass, mock_config_entry)
+    assert mock_config_entry.data[CONF_MAC] == MAC_ADDRESS
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, UNIQUE_ID), mock_config_entry.entry_id
+    )
+    assert device
+    assert device.connections == {
+        (dr.CONNECTION_NETWORK_MAC, dr.format_mac(MAC_ADDRESS))
+    }
+
+
+@pytest.mark.parametrize(
+    ("server_info", "side_effect"),
+    [
+        pytest.param(
+            ServerInfo(
+                unique_id=UNIQUE_ID,
+                hostname="gaming-pc",
+                current_app_id=0,
+                https_port=47984,
+                is_sunshine=True,
+                paired=True,
+            ),
+            None,
+            id="no_mac",
+        ),
+        pytest.param(None, SunshineCertificateMismatchError, id="error"),
+    ],
+)
+async def test_mac_address_unknown(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+    device_registry: dr.DeviceRegistry,
+    server_info: ServerInfo | None,
+    side_effect: type[Exception] | None,
+) -> None:
+    """Test that the entry sets up without a MAC address when none is known."""
+    mock_sunshine_client.get_paired_server_info.return_value = server_info
+    mock_sunshine_client.get_paired_server_info.side_effect = side_effect
+    await setup_integration(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert CONF_MAC not in mock_config_entry.data
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, UNIQUE_ID), mock_config_entry.entry_id
+    )
+    assert device
+    assert device.connections == set()
+
+
+@pytest.mark.parametrize("pairing_data", [{**PAIRING_DATA, CONF_MAC: MAC_ADDRESS}])
+async def test_mac_address_kept_on_error(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """Test that the stored MAC address stays when Sunshine does not send it."""
+    mock_sunshine_client.get_paired_server_info.side_effect = SunshineConnectionError
+    await setup_integration(hass, mock_config_entry)
+    assert mock_config_entry.data[CONF_MAC] == MAC_ADDRESS
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, UNIQUE_ID), mock_config_entry.entry_id
+    )
+    assert device
+    assert device.connections == {
+        (dr.CONNECTION_NETWORK_MAC, dr.format_mac(MAC_ADDRESS))
+    }
+
+
+@pytest.mark.parametrize("pairing_data", [{}])
+async def test_no_paired_requests_without_pairing(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+) -> None:
+    """Test that an entry without pairing sends no paired requests."""
+    await setup_integration(hass, mock_config_entry)
+    mock_sunshine_client.get_paired_server_info.assert_not_awaited()

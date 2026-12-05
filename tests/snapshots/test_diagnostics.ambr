@@ -40,6 +40,7 @@
       'client_unique_id': '**REDACTED**',
       'client_uuid': '9F8E7D6C-5B4A-4392-8170-6F5E4D3C2B1A',
       'host': '192.168.1.2',
+      'mac': '**REDACTED**',
       'password': '**REDACTED**',
       'port': 47989,
       'server_certificate': '**REDACTED**',

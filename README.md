@@ -7,6 +7,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 - **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
 - **Current app** sensor: the name of the app that Sunshine runs. It is unknown when no app runs, or when the integration cannot find the name of the app.
 - **Current app cover** image: the cover image of the app that Sunshine runs. It shows nothing when no app runs, when the app uses the default image of Sunshine, or when the integration cannot find the app.
+- **App** select: shows the app that Sunshine runs. Select an app to start it on the computer. Moonlight does not have to stream. Only a paired host has this entity. See [Pairing](#pairing).
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
 - **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
@@ -44,7 +45,9 @@ To add a host by hand, go to **Settings** > **Devices & services** > **Add integ
 
 During setup, Home Assistant pairs with Sunshine as a Moonlight client named **Home Assistant**. You do not enter a PIN. Home Assistant uses the Web UI login to enter its own PIN. Sunshine shows a short "PIN required" notification on the computer while it pairs.
 
-The pairing lets Home Assistant use the GameStream API of Sunshine, like a Moonlight client does. Home Assistant gets a **Home Assistant access** switch, in the configuration entities of the device. If you turn it off, Sunshine blocks Home Assistant as a client. The other entities keep working.
+The pairing lets Home Assistant use the GameStream API of Sunshine, like a Moonlight client does. Home Assistant uses it for the **App** select and to read the MAC address of the computer. Home Assistant gets a **Home Assistant access** switch, in the configuration entities of the device. If you turn it off, Sunshine blocks Home Assistant as a client, and the **App** select cannot start apps. The other entities keep working.
+
+Home Assistant stores the MAC address of the computer and adds it to the device. Use the [Wake on LAN](https://www.home-assistant.io/integrations/wake_on_lan/) integration to turn on the computer before you start an app.
 
 Pairing needs Sunshine 2026.914.233613 or later. With an older version, Home Assistant adds the host without pairing. All the features above keep working. To pair after you update Sunshine, reconfigure the host: go to **Settings** > **Devices & services**, select **Sunshine**, select the three dots next to the host, and then select **Reconfigure**. Reconfigure pairs a host that is not paired yet.
 
@@ -74,6 +77,7 @@ Rejects a pairing request. Moonlight then shows that pairing failed.
 
 - Set screen time for your kids. Turn off the access switch of their device at bedtime, and turn it on again in the morning.
 - Save power. Close the app that runs on the gaming PC when nobody is home.
+- Start a game from an automation. For example, start Steam Big Picture when you turn on the TV, so the game is ready when you pick up the controller.
 - Know when someone plays. Get a notification when an app starts, or show the **App running** state on a dashboard.
 - Pair a new Moonlight client from your phone. Get a notification when the client asks to pair, and reply with the PIN.
 - Fix a stuck host. Press **Restart** to restart Sunshine without access to the computer.
@@ -127,6 +131,30 @@ automation:
       - action: button.press
         target:
           entity_id: button.gaming_pc_close_app
+```
+
+### Start an app when the TV turns on
+
+This automation starts Steam Big Picture when the living room TV turns on and no app runs. Replace `media_player.living_room_tv` with your TV.
+
+```yaml
+automation:
+  - alias: "Start Steam Big Picture when the TV turns on"
+    triggers:
+      - trigger: state
+        entity_id: media_player.living_room_tv
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.gaming_pc_app_running
+        state: "off"
+    actions:
+      - action: select.select_option
+        target:
+          entity_id: select.gaming_pc_app
+        data:
+          option: "Steam Big Picture"
 ```
 
 ### Send a notification when an app starts
@@ -195,9 +223,11 @@ automation:
 ## Limitations
 
 - The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
-- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown and the **Current app cover** image shows nothing in these cases:
+- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name and to start the app. The **Current app** sensor is unknown, the **Current app cover** image shows nothing, and the **App** select cannot start the app in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
+- The integration gets the app list at setup, and again when Sunshine runs an app that is not in the list. To show apps that you added or changed in Sunshine, reload the host.
+- The **App** select starts an app only when no app runs. Sunshine does not start a second app. Close the running app first.
 - The **Pairing request** event can fire up to 10 seconds after Moonlight asks to pair, because the integration polls Sunshine.
 - When pairing fails, the **Pair** action can take 10 seconds to report the error. Sunshine waits for Moonlight before it answers.
 
@@ -211,9 +241,10 @@ Home Assistant cannot reach Sunshine. Do these checks:
 2. Make sure that the host is correct. Use an IP address if the hostname does not resolve.
 3. Make sure that the port is the Port setting in Sunshine. The default is 47989.
    To change the host or port of a configured host, go to **Settings** > **Devices & services**, select **Sunshine**, select the three dots next to the host, and then select **Reconfigure**.
-4. Make sure that the firewall on the computer allows connections from Home Assistant. The integration uses two ports:
+4. Make sure that the firewall on the computer allows connections from Home Assistant. The integration uses these ports:
    - The base port (default 47989) over HTTP. This port gives the server information and needs no login.
    - The base port + 1 (default 47990) over HTTPS. This is the Web UI port. It gives the client list and the controls.
+   - The base port - 5 (default 47984) over HTTPS, only when Home Assistant is paired. The **App** select uses this port.
 
 The Web UI uses a self-signed certificate. The integration accepts this certificate. You do not have to replace it.
 
@@ -228,6 +259,18 @@ If you change the credentials in Sunshine after setup, Sunshine rejects the old 
 ### App running stays on
 
 This is the expected behavior. Sunshine reports that an app runs, not that a stream is active. The app keeps running after Moonlight disconnects. To stop it, quit the app in Moonlight or press **Close app**.
+
+### An app does not start
+
+The **App** select shows an error that tells the cause:
+
+- **Sunshine already runs an app**: Sunshine starts an app only when no app runs. Press **Close app**, and then select the app again.
+- **Access is turned off**: turn on the **Home Assistant access** switch in the configuration entities of the device.
+- **Not paired**: Sunshine does not know Home Assistant as a client anymore, for example after you removed it from the client list.
+- **Different certificate**: Sunshine made a new certificate, for example after you reinstalled it.
+- **Sunshine did not launch the app**: Sunshine has no display or encoder for the app. Make sure that a display is connected to the computer, or that a virtual display is set up. If you changed the app in Sunshine, reload the host.
+
+To pair again after **Not paired** or **Different certificate**, delete the host and add it again.
 
 ### Sunshine version is unavailable
 

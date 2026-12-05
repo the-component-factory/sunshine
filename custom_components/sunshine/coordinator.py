@@ -20,7 +20,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, LOGGER
+from .const import CONF_CLIENT_CERTIFICATE, CONF_MAC, DOMAIN, LOGGER
 
 type SunshineConfigEntry = ConfigEntry[SunshineRuntimeData]
 
@@ -64,11 +64,14 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             update_interval=timedelta(seconds=10),
         )
         self.client = client
+        self.paired = CONF_CLIENT_CERTIFICATE in entry.data
 
     async def _async_setup(self) -> None:
         try:
             self.system_info = await self.client.get_system_info()
             await self._async_fetch_apps()
+            if self.paired:
+                await self._async_store_mac_address()
         except SunshineAuthenticationError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
@@ -103,6 +106,21 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             current_app=self._current_app(server_info),
             pending_pairings={pairing.id: pairing for pairing in pending_pairings},
         )
+
+    async def _async_store_mac_address(self) -> None:
+        # Sunshine sends the MAC address only to a paired client. Store it, so
+        # the device keeps its MAC connection while the host is off.
+        try:
+            server_info = await self.client.get_paired_server_info()
+        except SunshineError as err:
+            LOGGER.debug("Could not fetch the paired server info: %s", err)
+            return
+        mac_address = server_info.mac_address
+        if mac_address and mac_address != self.config_entry.data.get(CONF_MAC):
+            self.hass.config_entries.async_update_entry(
+                self.config_entry,
+                data={**self.config_entry.data, CONF_MAC: mac_address},
+            )
 
     async def async_refresh_apps(self) -> None:
         """Fetch the apps again and update the current app.

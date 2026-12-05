@@ -18,6 +18,11 @@
         "default": "mdi:cellphone-link"
       }
     },
+    "select": {
+      "app": {
+        "default": "mdi:play-box-multiple"
+      }
+    },
     "sensor": {
       "current_app": {
         "default": "mdi:application"

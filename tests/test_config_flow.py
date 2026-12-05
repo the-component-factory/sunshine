@@ -26,12 +26,19 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.sunshine.const import (
     CONF_CLIENT_UUID,
+    CONF_MAC,
     CONF_PORT_SETTINGS,
     DOMAIN,
 )
 
 from . import setup_integration
-from .conftest import CLIENT_IDENTITY, HOME_ASSISTANT_UUID, PAIRING_DATA, UNIQUE_ID
+from .conftest import (
+    CLIENT_IDENTITY,
+    HOME_ASSISTANT_UUID,
+    MAC_ADDRESS,
+    PAIRING_DATA,
+    UNIQUE_ID,
+)
 
 USER_INPUT = {
     CONF_HOST: "192.168.1.2",
@@ -379,6 +386,7 @@ async def test_reauth_flow(
         CONF_PASSWORD: "new-pass",
         CONF_PORT: 47989,
         **PAIRING_DATA,
+        CONF_MAC: MAC_ADDRESS,
     }
 
 
@@ -439,6 +447,7 @@ async def test_reconfigure_flow(
         CONF_PASSWORD: "pass",
         CONF_PORT: 48000,
         **PAIRING_DATA,
+        CONF_MAC: MAC_ADDRESS,
     }
     mock_sunshine_client.pair_client.assert_not_awaited()
 
@@ -446,7 +455,7 @@ async def test_reconfigure_flow(
 @pytest.mark.parametrize(
     ("pairing_side_effect", "expected_pairing_data"),
     [
-        pytest.param(None, PAIRING_DATA, id="paired"),
+        pytest.param(None, PAIRING_DATA | {CONF_MAC: MAC_ADDRESS}, id="paired"),
         pytest.param(SunshinePairingUnsupportedError, {}, id="unsupported"),
     ],
 )
