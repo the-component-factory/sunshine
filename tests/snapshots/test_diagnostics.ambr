@@ -3,11 +3,17 @@
   dict({
     'apps': list([
       dict({
+        'has_cover': True,
         'id': 1520446137,
+        'id_uses_index': False,
+        'index': 0,
         'name': 'Desktop',
       }),
       dict({
+        'has_cover': True,
         'id': 881448767,
+        'id_uses_index': False,
+        'index': 1,
         'name': 'Steam Big Picture',
       }),
     ]),
