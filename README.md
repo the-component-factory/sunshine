@@ -267,4 +267,4 @@ You can always add the host by hand. See [Configuration](#configuration).
 
 Moonlight clients that you blocked stay blocked. To allow them again, use the Sunshine Web UI.
 
-Home Assistant stays paired with Sunshine after you delete the host. To unpair it, open the Sunshine Web UI, go to the client list, and remove the client named **Home Assistant**.
+When you delete the host, Home Assistant unpairs itself from Sunshine. If Sunshine is offline at that time, Home Assistant stays paired. To unpair it, open the Sunshine Web UI, go to the client list, and remove the client named **Home Assistant**.

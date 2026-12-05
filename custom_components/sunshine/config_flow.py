@@ -5,8 +5,10 @@ from typing import Any
 
 from aiosunshine import (
     ClientIdentity,
+    PairingResult,
     ServerInfo,
     SunshineAuthenticationError,
+    SunshineClient,
     SunshineConnectionError,
     SunshineError,
     SunshinePairingError,
@@ -65,17 +67,6 @@ STEP_CREDENTIALS_DATA_SCHEMA = probatio.Schema(
     }
 )
 
-# The first matching type wins, so subclasses come before their base class.
-PAIRING_ERRORS: tuple[tuple[type[SunshineError], str], ...] = (
-    (SunshinePairingWrongPinError, "pairing_wrong_pin"),
-    (SunshinePairingNotGenuineError, "pairing_not_genuine"),
-    (SunshinePairingInProgressError, "pairing_in_progress"),
-    (SunshinePairingTimeoutError, "pairing_timeout"),
-    (SunshinePairingError, "pairing_failed"),
-    (SunshineAuthenticationError, "invalid_auth"),
-    (SunshineConnectionError, "cannot_connect"),
-)
-
 
 class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Sunshine."""
@@ -111,23 +102,19 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
         identity = await self.hass.async_add_executor_job(ClientIdentity.generate)
         client = create_client(self.hass, data)
         try:
-            result = await client.pair_client(identity, name=PAIRING_CLIENT_NAME)
+            result, errors = await self._async_pair_client(client, identity)
         except SunshinePairingUnsupportedError:
             LOGGER.debug("Sunshine is too old to pair, continuing without pairing")
             return {}, {}
-        except SunshineError as err:
-            error = next(
-                (
-                    key
-                    for error_type, key in PAIRING_ERRORS
-                    if isinstance(err, error_type)
-                ),
-                None,
-            )
-            if error is None:
-                LOGGER.exception("Unexpected error")
-                error = "unknown"
-            return None, {"base": error}
+        except SunshineAuthenticationError:
+            return None, {"base": "invalid_auth"}
+        except SunshineConnectionError:
+            return None, {"base": "cannot_connect"}
+        except SunshineError:
+            LOGGER.exception("Unexpected error")
+            return None, {"base": "unknown"}
+        if result is None:
+            return None, errors
         return {
             CONF_CLIENT_UNIQUE_ID: identity.unique_id,
             CONF_CLIENT_CERTIFICATE: identity.certificate_pem,
@@ -135,6 +122,30 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_SERVER_CERTIFICATE: result.server_certificate_pem,
             CONF_CLIENT_UUID: result.client_uuid,
         }, {}
+
+    async def _async_pair_client(
+        self, client: SunshineClient, identity: ClientIdentity
+    ) -> tuple[PairingResult | None, dict[str, str]]:
+        """Pair the identity and return the result or the pairing error.
+
+        Errors that are not pairing errors, such as a lost connection, pass
+        through to the caller.
+        """
+        try:
+            result = await client.pair_client(identity, name=PAIRING_CLIENT_NAME)
+        except SunshinePairingWrongPinError:
+            error = "pairing_wrong_pin"
+        except SunshinePairingNotGenuineError:
+            error = "pairing_not_genuine"
+        except SunshinePairingInProgressError:
+            error = "pairing_in_progress"
+        except SunshinePairingTimeoutError:
+            error = "pairing_timeout"
+        except SunshinePairingError:
+            error = "pairing_failed"
+        else:
+            return result, {}
+        return None, {"base": error}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

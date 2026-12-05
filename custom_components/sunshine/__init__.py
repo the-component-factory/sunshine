@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from aiosunshine import ClientIdentity, SunshineClient
+from aiosunshine import ClientIdentity, SunshineClient, SunshineError
 from homeassistant.const import (
     CONF_HOST,
     CONF_PASSWORD,
@@ -20,8 +20,10 @@ from .const import (
     CONF_CLIENT_CERTIFICATE,
     CONF_CLIENT_PRIVATE_KEY,
     CONF_CLIENT_UNIQUE_ID,
+    CONF_CLIENT_UUID,
     CONF_SERVER_CERTIFICATE,
     DOMAIN,
+    LOGGER,
 )
 from .coordinator import (
     SunshineConfigEntry,
@@ -89,3 +91,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> 
 async def async_unload_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> None:
+    """Unpair Home Assistant from Sunshine when the entry is removed."""
+    if not (client_uuid := entry.data.get(CONF_CLIENT_UUID)):
+        return
+    client = create_client(hass, entry.data)
+    # Sunshine can be offline or the client can be unpaired already. The
+    # removal must still succeed, so the user can unpair by hand.
+    try:
+        await client.unpair_client(client_uuid)
+    except SunshineError as err:
+        LOGGER.warning(
+            "Could not unpair Home Assistant from Sunshine on %s: %s",
+            entry.data[CONF_HOST],
+            err,
+        )
