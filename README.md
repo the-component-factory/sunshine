@@ -120,6 +120,7 @@ Home Assistant cannot reach Sunshine. Do these checks:
 1. Make sure that Sunshine runs on the computer.
 2. Make sure that the host is correct. Use an IP address if the hostname does not resolve.
 3. Make sure that the port is the Port setting in Sunshine. The default is 47989.
+   To change the host or port of a configured host, go to **Settings** > **Devices & services**, select **Sunshine**, select the three dots next to the host, and then select **Reconfigure**.
 4. Make sure that the firewall on the computer allows connections from Home Assistant. The integration uses two ports:
    - The base port (default 47989) over HTTP. This port gives the server information and needs no login.
    - The base port + 1 (default 47990) over HTTPS. This is the Web UI port. It gives the client list and the controls.
