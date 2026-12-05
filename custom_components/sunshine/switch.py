@@ -92,5 +92,7 @@ class SunshineClientSwitch(SunshineEntity, SwitchEntity):
                 self._uuid, enabled=enabled
             )
         except SunshineError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="command_failed"
+            ) from err
         await self.coordinator.async_request_refresh()

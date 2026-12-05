@@ -52,18 +52,26 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
         try:
             self.system_info = await self.client.get_system_info()
         except SunshineAuthenticationError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
         except SunshineError as err:
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="update_failed"
+            ) from err
 
     async def _async_update_data(self) -> SunshineData:
         try:
             server_info = await self.client.get_server_info()
             clients = await self.client.get_paired_clients()
         except SunshineAuthenticationError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
         except SunshineError as err:
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="update_failed"
+            ) from err
         return SunshineData(
             server_info=server_info,
             clients={client.uuid: client for client in clients},

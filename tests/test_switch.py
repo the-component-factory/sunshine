@@ -82,7 +82,10 @@ async def test_turn_off_error(
     """Test that a failed update raises an error."""
     mock_sunshine_client.set_client_enabled.side_effect = SunshineError
     await setup_integration(hass, mock_config_entry)
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(
+        HomeAssistantError,
+        match="An error occurred while sending the command to Sunshine",
+    ):
         await hass.services.async_call(
             SWITCH_DOMAIN,
             SERVICE_TURN_OFF,

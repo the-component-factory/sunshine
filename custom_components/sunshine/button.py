@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 from .entity import SunshineEntity
 
@@ -72,5 +73,7 @@ class SunshineButton(SunshineEntity, ButtonEntity):
         try:
             await self.entity_description.press_fn(self.coordinator.client)
         except SunshineError as err:
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="command_failed"
+            ) from err
         await self.coordinator.async_request_refresh()

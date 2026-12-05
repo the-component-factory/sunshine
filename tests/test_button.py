@@ -58,7 +58,10 @@ async def test_press_error(
     """Test that a failed press raises an error."""
     mock_sunshine_client.close_app.side_effect = SunshineError
     await setup_integration(hass, mock_config_entry)
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(
+        HomeAssistantError,
+        match="An error occurred while sending the command to Sunshine",
+    ):
         await hass.services.async_call(
             BUTTON_DOMAIN,
             SERVICE_PRESS,
