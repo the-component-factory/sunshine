@@ -1,7 +1,12 @@
 {
   "domain": "sunshine",
   "name": "Sunshine",
-  "codeowners": [],
+  "categories": [
+    "media_entertainment.gaming"
+  ],
+  "codeowners": [
+    "@joostlek"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/the-component-factory/sunshine",
   "integration_type": "device",
