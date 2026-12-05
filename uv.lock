@@ -217,7 +217,7 @@ wheels = [
 
 [[package]]
 name = "aiosunshine"
-version = "1.5.0"
+version = "1.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -227,9 +227,9 @@ dependencies = [
     { name = "orjson" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2e/03/aff6abdd6f42a0aea6e4a2adf0ec1abc48138b9eb06f2afe49f023487236/aiosunshine-1.5.0.tar.gz", hash = "sha256:1f794a9c3727ff01b18a5f307acda86d41eaeb5ac1c340d9b222209b70d4e270", size = 17839, upload-time = "2026-12-05T19:51:21.081Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/5f/bb6154a24b3a0ff061871603f8f1f9b339f382a7a410ad91a87a902226e1/aiosunshine-1.5.1.tar.gz", hash = "sha256:9402f2e77b01bf8ca13bf25a1d2ff411ab11f448bd54c248836b4f29a1f6882f", size = 17896, upload-time = "2026-12-05T22:07:25.831Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/49/247eadb96ad6583cffa8c8166ee7a54ef45c5b2040887dc1b647028fc870/aiosunshine-1.5.0-py3-none-any.whl", hash = "sha256:23ed841f5d5e822af4077fabfbc4b844f1a031432bbd1e3525d734ca4d554274", size = 19032, upload-time = "2026-12-05T19:51:20.041Z" },
+    { url = "https://files.pythonhosted.org/packages/27/7c/38b4d639a3575c28c1d24da706d245b17acb1bdf6835cae9f6b27b041226/aiosunshine-1.5.1-py3-none-any.whl", hash = "sha256:5ff2563665d10cdfa0347b0b016ad0fbf8819df569e3bc4b21b47232e93f308c", size = 19102, upload-time = "2026-12-05T22:07:24.309Z" },
 ]
 
 [[package]]
@@ -2710,7 +2710,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aiosunshine", specifier = "==1.5.0" },
+    { name = "aiosunshine", specifier = "==1.5.1" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.12.0" },
