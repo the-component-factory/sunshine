@@ -104,6 +104,11 @@
       "client_access": {
         "name": "{name} access"
       }
+    },
+    "update": {
+      "update": {
+        "name": "Sunshine version"
+      }
     }
   },
   "exceptions": {
@@ -112,6 +117,9 @@
     },
     "invalid_auth": {
       "message": "Sunshine rejected the login."
+    },
+    "latest_release_failed": {
+      "message": "An error occurred while fetching the latest Sunshine release from GitHub."
     },
     "update_failed": {
       "message": "An error occurred while fetching data from Sunshine."

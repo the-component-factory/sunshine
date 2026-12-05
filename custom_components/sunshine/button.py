@@ -50,7 +50,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Sunshine buttons."""
     async_add_entities(
-        SunshineButton(entry.runtime_data, description) for description in BUTTONS
+        SunshineButton(entry.runtime_data.coordinator, description)
+        for description in BUTTONS
     )
 
 

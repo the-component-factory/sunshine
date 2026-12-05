@@ -3,7 +3,7 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
-from aiosunshine import App, PairedClient, ServerInfo, SystemInfo
+from aiosunshine import App, PairedClient, Release, ServerInfo, SystemInfo
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -48,6 +48,11 @@ def mock_sunshine_client() -> Generator[AsyncMock]:
         ]
         client.get_system_info.return_value = SystemInfo(
             version="2025.628.4510", platform="windows"
+        )
+        client.get_latest_release.return_value = Release(
+            version="2026.914.233613",
+            url="https://github.com/SunshineStream/Sunshine/releases/tag/v2026.914.233613",
+            notes="## What's Changed\n- Fix the stream on Wayland.",
         )
         yield client
 
