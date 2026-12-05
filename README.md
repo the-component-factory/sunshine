@@ -5,6 +5,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 ## Features
 
 - **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
+- **Current app** sensor: the name of the app that Sunshine runs. It is unknown when no app runs, or when the integration cannot find the name of the app.
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
 - **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
@@ -109,7 +110,9 @@ automation:
 
 ## Limitations
 
-- The integration does not show which app streams. Sunshine reports only an app ID, and the integration cannot map that ID to a name.
+- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown in these cases:
+  - Sunshine cannot read the cover image of the app.
+  - The name or the cover image path of the app contains an environment variable.
 
 ## Troubleshooting
 

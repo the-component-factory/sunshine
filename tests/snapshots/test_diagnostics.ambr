@@ -1,6 +1,16 @@
 # serializer version: 1
 # name: test_diagnostics
   dict({
+    'apps': list([
+      dict({
+        'id': 1520446137,
+        'name': 'Desktop',
+      }),
+      dict({
+        'id': 881448767,
+        'name': 'Steam Big Picture',
+      }),
+    ]),
     'clients': list([
       dict({
         'enabled': True,
