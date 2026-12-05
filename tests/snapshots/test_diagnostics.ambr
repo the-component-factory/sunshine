@@ -39,5 +39,19 @@
       'platform': 'windows',
       'version': '2025.628.4510',
     }),
+    'update': dict({
+      'latest_release': dict({
+        'notes': '''
+          ## What's Changed
+          - Fix the stream on Wayland.
+        ''',
+        'url': 'https://github.com/SunshineStream/Sunshine/releases/tag/v2026.914.233613',
+        'version': '2026.914.233613',
+      }),
+      'system_info': dict({
+        'platform': 'windows',
+        'version': '2025.628.4510',
+      }),
+    }),
   })
 # ---

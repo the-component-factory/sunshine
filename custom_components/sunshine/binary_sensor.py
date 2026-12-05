@@ -20,7 +20,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Sunshine binary sensors."""
-    async_add_entities([SunshineAppRunningBinarySensor(entry.runtime_data)])
+    async_add_entities([SunshineAppRunningBinarySensor(entry.runtime_data.coordinator)])
 
 
 class SunshineAppRunningBinarySensor(SunshineEntity, BinarySensorEntity):

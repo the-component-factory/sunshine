@@ -6,6 +6,7 @@ from datetime import timedelta
 from aiosunshine import (
     App,
     PairedClient,
+    Release,
     ServerInfo,
     SunshineAuthenticationError,
     SunshineClient,
@@ -15,11 +16,20 @@ from aiosunshine import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN, LOGGER
 
-type SunshineConfigEntry = ConfigEntry[SunshineCoordinator]
+type SunshineConfigEntry = ConfigEntry[SunshineRuntimeData]
+
+
+@dataclass(frozen=True)
+class SunshineRuntimeData:
+    """Runtime data of a Sunshine config entry."""
+
+    coordinator: SunshineCoordinator
+    update_coordinator: SunshineUpdateCoordinator
 
 
 @dataclass(frozen=True)
@@ -93,3 +103,58 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
     async def _async_fetch_apps(self) -> None:
         self.apps = await self.client.get_apps()
         self._app_names = {app.id: app.name for app in self.apps}
+
+
+@dataclass(frozen=True)
+class SunshineUpdateData:
+    """Installed and latest version of Sunshine."""
+
+    system_info: SystemInfo
+    latest_release: Release
+
+
+class SunshineUpdateCoordinator(DataUpdateCoordinator[SunshineUpdateData]):
+    """Poll the installed version and the latest release of Sunshine."""
+
+    config_entry: SunshineConfigEntry
+
+    def __init__(
+        self, hass: HomeAssistant, entry: SunshineConfigEntry, client: SunshineClient
+    ) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_update",
+            # GitHub allows 60 unauthenticated requests per hour for each IP
+            # address. One request every 3 hours for each host stays far below it.
+            update_interval=timedelta(hours=3),
+        )
+        self.client = client
+
+    async def _async_update_data(self) -> SunshineUpdateData:
+        try:
+            system_info = await self.client.get_system_info()
+        except SunshineError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="update_failed"
+            ) from err
+        try:
+            latest_release = await self.client.get_latest_release()
+        except SunshineError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="latest_release_failed"
+            ) from err
+        # The entities set the device version only at setup. This keeps it
+        # correct after the user updates Sunshine.
+        device_registry = dr.async_get(self.hass)
+        for device in dr.async_entries_for_config_entry(
+            device_registry, self.config_entry.entry_id
+        ):
+            device_registry.async_update_device(
+                device.id, sw_version=system_info.version
+            )
+        return SunshineUpdateData(
+            system_info=system_info, latest_release=latest_release
+        )

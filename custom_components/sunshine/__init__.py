@@ -14,9 +14,20 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .coordinator import SunshineConfigEntry, SunshineCoordinator
+from .coordinator import (
+    SunshineConfigEntry,
+    SunshineCoordinator,
+    SunshineRuntimeData,
+    SunshineUpdateCoordinator,
+)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.UPDATE,
+]
 
 
 def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> SunshineClient:
@@ -33,9 +44,14 @@ def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> SunshineClien
 
 async def async_setup_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> bool:
     """Set up Sunshine from a config entry."""
-    coordinator = SunshineCoordinator(hass, entry, create_client(hass, entry.data))
+    client = create_client(hass, entry.data)
+    coordinator = SunshineCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
+    update_coordinator = SunshineUpdateCoordinator(hass, entry, client)
+    # The update check is optional. A GitHub failure must not stop the setup,
+    # so a failed refresh only makes the update entity unavailable.
+    await update_coordinator.async_refresh()
+    entry.runtime_data = SunshineRuntimeData(coordinator, update_coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

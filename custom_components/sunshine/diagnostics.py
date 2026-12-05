@@ -16,11 +16,13 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: SunshineConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.coordinator
+    update_data = entry.runtime_data.update_coordinator.data
     return {
         "entry_data": async_redact_data(entry.data, TO_REDACT),
         "system_info": asdict(coordinator.system_info),
         "server_info": asdict(coordinator.data.server_info),
         "clients": [asdict(client) for client in coordinator.data.clients.values()],
         "apps": [asdict(app) for app in coordinator.apps],
+        "update": asdict(update_data) if update_data is not None else None,
     }

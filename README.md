@@ -9,8 +9,11 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
 - **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
+- **Sunshine version** update entity: shows the installed version of Sunshine and the latest release on GitHub, with the release notes. It does not install updates. Use the Sunshine installer or your package manager to update.
 
-The integration polls Sunshine every 10 seconds.
+The integration polls Sunshine every 10 seconds. It checks the installed version and the latest release every 3 hours.
+
+To find the latest release, the integration sends a request to GitHub (`api.github.com`). This request does not contain your Sunshine credentials. If GitHub is not available, only the update entity becomes unavailable. The other entities keep working.
 
 ## Installation
 
@@ -110,6 +113,7 @@ automation:
 
 ## Limitations
 
+- The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
 - Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
@@ -141,6 +145,10 @@ If you change the credentials in Sunshine after setup, Sunshine rejects the old 
 ### App running stays on
 
 This is the expected behavior. Sunshine reports that an app runs, not that a stream is active. The app keeps running after Moonlight disconnects. To stop it, quit the app in Moonlight or press **Close app**.
+
+### Sunshine version is unavailable
+
+The update check failed. Home Assistant tries again after 3 hours. Make sure that Home Assistant can connect to `api.github.com`. GitHub allows 60 requests per hour from one IP address without a login. Other devices on your network that use the GitHub API share this limit.
 
 ### Home Assistant does not find the host
 

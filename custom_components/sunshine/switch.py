@@ -23,7 +23,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up a switch for each paired Moonlight client."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.coordinator
     known_clients: set[str] = set()
 
     @callback
