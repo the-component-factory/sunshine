@@ -1,0 +1,33 @@
+# serializer version: 1
+# name: test_diagnostics
+  dict({
+    'clients': list([
+      dict({
+        'enabled': True,
+        'name': 'Steam Deck',
+        'uuid': '6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01',
+      }),
+      dict({
+        'enabled': False,
+        'name': 'Living room TV',
+        'uuid': '1B2C3D4E-5F60-4718-89AB-CDEF01234567',
+      }),
+    ]),
+    'entry_data': dict({
+      'host': '192.168.1.2',
+      'password': '**REDACTED**',
+      'port': 47989,
+      'username': '**REDACTED**',
+    }),
+    'server_info': dict({
+      'current_app_id': 881448767,
+      'hostname': 'gaming-pc',
+      'is_sunshine': True,
+      'unique_id': '0123456789ABCDEF',
+    }),
+    'system_info': dict({
+      'platform': 'windows',
+      'version': '2025.628.4510',
+    }),
+  })
+# ---
