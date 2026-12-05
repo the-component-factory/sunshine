@@ -212,6 +212,22 @@ wheels = [
 ]
 
 [[package]]
+name = "aiosunshine"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "defusedxml" },
+    { name = "mashumaro" },
+    { name = "orjson" },
+    { name = "yarl" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/17/00/4c2304bcb9a8a6896f2554a16456ef5c3daac07309d5c47b26fe40bb8794/aiosunshine-1.0.0.tar.gz", hash = "sha256:d023f93ea2b7597b260010e402e83ce650cb25c47805cb92165ade10393f9d55", size = 7873, upload-time = "2026-12-05T16:42:05.871Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/32/eb54421793b129cfb9eaa769a38b3ffb1f540369d711f118b0b9d3e06b38/aiosunshine-1.0.0-py3-none-any.whl", hash = "sha256:17978cd8e1842b17d2d90a4097edf6aaa16f44052faa3f6661bf894777e36752", size = 8039, upload-time = "2026-12-05T16:42:04.764Z" },
+]
+
+[[package]]
 name = "aiozoneinfo"
 version = "0.2.3"
 source = { registry = "https://pypi.org/simple" }
@@ -2473,7 +2489,7 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "defusedxml" },
+    { name = "aiosunshine" },
     { name = "pytest-cov" },
     { name = "pytest-homeassistant" },
     { name = "ruff" },
@@ -2483,7 +2499,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "defusedxml", specifier = "==0.7.1" },
+    { name = "aiosunshine", specifier = "==1.0.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.12.0" },
     { name = "ruff", specifier = "==0.17.6" },

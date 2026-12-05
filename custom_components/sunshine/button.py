@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from aiosunshine import SunshineClient, SunshineError
 from homeassistant.components.button import (
     ButtonDeviceClass,
     ButtonEntity,
@@ -13,7 +14,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import SunshineClient, SunshineError
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 from .entity import SunshineEntity
 
