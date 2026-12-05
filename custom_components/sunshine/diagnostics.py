@@ -7,9 +7,23 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
+from .const import (
+    CONF_CLIENT_CERTIFICATE,
+    CONF_CLIENT_PRIVATE_KEY,
+    CONF_CLIENT_UNIQUE_ID,
+    CONF_SERVER_CERTIFICATE,
+)
 from .coordinator import SunshineConfigEntry
 
-TO_REDACT = {CONF_PASSWORD, CONF_USERNAME}
+TO_REDACT = {
+    CONF_CLIENT_CERTIFICATE,
+    CONF_CLIENT_PRIVATE_KEY,
+    CONF_CLIENT_UNIQUE_ID,
+    CONF_PASSWORD,
+    CONF_SERVER_CERTIFICATE,
+    CONF_USERNAME,
+    "mac_address",
+}
 
 
 async def async_get_config_entry_diagnostics(
@@ -21,7 +35,9 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry_data": async_redact_data(entry.data, TO_REDACT),
         "system_info": asdict(coordinator.system_info),
-        "server_info": asdict(coordinator.data.server_info),
+        "server_info": async_redact_data(
+            asdict(coordinator.data.server_info), TO_REDACT
+        ),
         "clients": [asdict(client) for client in coordinator.data.clients.values()],
         "apps": [asdict(app) for app in coordinator.apps],
         "update": asdict(update_data) if update_data is not None else None,

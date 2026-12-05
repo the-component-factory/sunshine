@@ -1,11 +1,14 @@
 """Fixtures for the Sunshine integration tests."""
 
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from aiosunshine import (
     App,
+    ClientIdentity,
     PairedClient,
+    PairingResult,
     PendingPairing,
     Release,
     ServerInfo,
@@ -15,12 +18,33 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNA
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.sunshine.const import DOMAIN
+from custom_components.sunshine.const import (
+    CONF_CLIENT_CERTIFICATE,
+    CONF_CLIENT_PRIVATE_KEY,
+    CONF_CLIENT_UNIQUE_ID,
+    CONF_CLIENT_UUID,
+    CONF_SERVER_CERTIFICATE,
+    DOMAIN,
+)
 
 UNIQUE_ID = "0123456789ABCDEF"
 COVER = b"\x89PNG\r\n\x1a\nsteam-big-picture"
 STEAM_DECK_UUID = "6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01"
 TV_UUID = "1B2C3D4E-5F60-4718-89AB-CDEF01234567"
+HOME_ASSISTANT_UUID = "9F8E7D6C-5B4A-4392-8170-6F5E4D3C2B1A"
+CLIENT_IDENTITY = ClientIdentity(
+    unique_id="a1b2c3d4e5f60718",
+    certificate_pem="-----BEGIN CERTIFICATE-----\nclient\n-----END CERTIFICATE-----\n",
+    private_key_pem="client-private-key",
+)
+SERVER_CERTIFICATE = "-----BEGIN CERTIFICATE-----\nserver\n-----END CERTIFICATE-----\n"
+PAIRING_DATA = {
+    CONF_CLIENT_UNIQUE_ID: CLIENT_IDENTITY.unique_id,
+    CONF_CLIENT_CERTIFICATE: CLIENT_IDENTITY.certificate_pem,
+    CONF_CLIENT_PRIVATE_KEY: CLIENT_IDENTITY.private_key_pem,
+    CONF_SERVER_CERTIFICATE: SERVER_CERTIFICATE,
+    CONF_CLIENT_UUID: HOME_ASSISTANT_UUID,
+}
 STEAM_DECK_PAIRING = PendingPairing(
     id="0123456789abcdef0123456789abcdef",
     name="Steam Deck",
@@ -52,10 +76,16 @@ def pending_pairings() -> list[PendingPairing]:
 def mock_sunshine_client(
     pending_pairings: list[PendingPairing],
 ) -> Generator[AsyncMock]:
-    """Mock the Sunshine client."""
-    with patch(
-        "custom_components.sunshine.SunshineClient", autospec=True
-    ) as mock_client:
+    """Mock the Sunshine client and the generation of the client identity."""
+    with (
+        patch(
+            "custom_components.sunshine.SunshineClient", autospec=True
+        ) as mock_client,
+        patch(
+            "custom_components.sunshine.config_flow.ClientIdentity.generate",
+            return_value=CLIENT_IDENTITY,
+        ),
+    ):
         client = mock_client.return_value
         client.web_ui_url = "https://192.168.1.2:47990"
         client.get_server_info.return_value = ServerInfo(
@@ -68,6 +98,7 @@ def mock_sunshine_client(
         client.get_paired_clients.return_value = [
             PairedClient(name="Steam Deck", uuid=STEAM_DECK_UUID, enabled=True),
             PairedClient(name="Living room TV", uuid=TV_UUID, enabled=False),
+            PairedClient(name="Home Assistant", uuid=HOME_ASSISTANT_UUID, enabled=True),
         ]
         client.get_apps.return_value = [
             App(
@@ -95,11 +126,21 @@ def mock_sunshine_client(
             url="https://github.com/SunshineStream/Sunshine/releases/tag/v2026.914.233613",
             notes="## What's Changed\n- Fix the stream on Wayland.",
         )
+        client.pair_client.return_value = PairingResult(
+            server_certificate_pem=SERVER_CERTIFICATE,
+            client_uuid=HOME_ASSISTANT_UUID,
+        )
         yield client
 
 
 @pytest.fixture
-def mock_config_entry() -> MockConfigEntry:
+def pairing_data() -> dict[str, Any]:
+    """Return the pairing data of the config entry. Parametrize to change it."""
+    return PAIRING_DATA
+
+
+@pytest.fixture
+def mock_config_entry(pairing_data: dict[str, Any]) -> MockConfigEntry:
     """Return a Sunshine config entry."""
     return MockConfigEntry(
         domain=DOMAIN,
@@ -110,5 +151,6 @@ def mock_config_entry() -> MockConfigEntry:
             CONF_USERNAME: "user",
             CONF_PASSWORD: "pass",
             CONF_PORT: 47989,
+            **pairing_data,
         },
     )

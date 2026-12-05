@@ -3,6 +3,7 @@
     "flow_title": "{name}",
     "step": {
       "user": {
+        "description": "Enter the address and the Web UI credentials of Sunshine. Home Assistant then pairs with Sunshine as a Moonlight client named Home Assistant. Sunshine shows a short PIN notification on the host while it pairs.",
         "data": {
           "host": "Host",
           "username": "Username",
@@ -27,7 +28,7 @@
         }
       },
       "zeroconf_confirm": {
-        "description": "Sunshine was found on {name}. Enter the credentials of the Sunshine Web UI to add it.",
+        "description": "Sunshine was found on {name}. Enter the credentials of the Sunshine Web UI to add it. Home Assistant then pairs with Sunshine as a Moonlight client named Home Assistant. Sunshine shows a short PIN notification on the host while it pairs.",
         "data": {
           "username": "Username",
           "password": "Password"
@@ -49,7 +50,7 @@
         }
       },
       "reconfigure": {
-        "description": "Change the host or port of Sunshine on {name}.",
+        "description": "Change the host or port of Sunshine on {name}. If Home Assistant is not paired with Sunshine yet, it pairs as a Moonlight client named Home Assistant.",
         "data": {
           "host": "Host"
         },
@@ -73,6 +74,11 @@
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
+      "pairing_failed": "Pairing with Sunshine failed. Try again.",
+      "pairing_in_progress": "Sunshine has too many open pairing requests. Wait 5 minutes and try again.",
+      "pairing_not_genuine": "The host did not prove that it owns its certificate. Make sure that the host address points to the computer that runs Sunshine.",
+      "pairing_timeout": "Pairing did not complete in time. Try again.",
+      "pairing_wrong_pin": "Sunshine did not accept the pairing PIN. Another device or person may have answered the pairing request. Try again.",
       "unknown": "Unexpected error"
     },
     "abort": {

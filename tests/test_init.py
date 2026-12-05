@@ -11,6 +11,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from . import setup_integration
+from .conftest import CLIENT_IDENTITY, SERVER_CERTIFICATE
 
 
 @pytest.mark.usefixtures("mock_sunshine_client")
@@ -23,6 +24,30 @@ async def test_setup_and_unload(
 
     await hass.config_entries.async_unload(mock_config_entry.entry_id)
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_setup_sets_identity(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+) -> None:
+    """Test that setup gives the client the stored pairing."""
+    await setup_integration(hass, mock_config_entry)
+    mock_sunshine_client.set_identity.assert_called_once_with(
+        CLIENT_IDENTITY, SERVER_CERTIFICATE
+    )
+
+
+@pytest.mark.parametrize("pairing_data", [{}])
+async def test_setup_without_pairing(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+) -> None:
+    """Test that an entry without pairing sets up without an identity."""
+    await setup_integration(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    mock_sunshine_client.set_identity.assert_not_called()
 
 
 @pytest.mark.parametrize(

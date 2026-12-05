@@ -4,13 +4,13 @@ from typing import Any
 
 from aiosunshine import SunshineError
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .const import CONF_CLIENT_UUID, DOMAIN
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 from .entity import SunshineEntity
 
@@ -67,6 +67,9 @@ class SunshineClientSwitch(SunshineEntity, SwitchEntity):
         self._attr_translation_placeholders = {
             "name": coordinator.data.clients[uuid].name
         }
+        # The client of Home Assistant itself is a setting of the integration.
+        if uuid == coordinator.config_entry.data.get(CONF_CLIENT_UUID):
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def available(self) -> bool:
