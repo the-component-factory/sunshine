@@ -78,5 +78,16 @@
         "name": "{name} access"
       }
     }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "An error occurred while sending the command to Sunshine."
+    },
+    "invalid_auth": {
+      "message": "Sunshine rejected the login."
+    },
+    "update_failed": {
+      "message": "An error occurred while fetching data from Sunshine."
+    }
   }
 }
