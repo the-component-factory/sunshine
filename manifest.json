@@ -1,0 +1,11 @@
+{
+  "domain": "sunshine",
+  "name": "Sunshine",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/LizardByte/Sunshine",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": ["defusedxml==0.7.1"],
+  "version": "0.1.0"
+}

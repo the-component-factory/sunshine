@@ -1,0 +1,27 @@
+"""Base entity for the Sunshine integration."""
+
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import DOMAIN
+from .coordinator import SunshineCoordinator
+
+
+class SunshineEntity(CoordinatorEntity[SunshineCoordinator]):
+    """Base class for Sunshine entities."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: SunshineCoordinator, key: str) -> None:
+        """Initialize the entity."""
+        super().__init__(coordinator)
+        unique_id = coordinator.config_entry.unique_id
+        self._attr_unique_id = f"{unique_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, unique_id)},
+            name=coordinator.data.hostname,
+            manufacturer="LizardByte",
+            model="Sunshine",
+            sw_version=coordinator.data.version,
+            configuration_url=coordinator.client.web_ui_url,
+        )

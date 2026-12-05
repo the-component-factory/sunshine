@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "host": "Host",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of the computer that runs Sunshine.",
+          "username": "The username you use to log in to the Sunshine Web UI.",
+          "password": "The password you use to log in to the Sunshine Web UI."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "streaming": {
+        "name": "Streaming"
+      }
+    },
+    "button": {
+      "close_app": {
+        "name": "Close app"
+      }
+    }
+  }
+}
