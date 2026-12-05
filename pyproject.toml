@@ -6,7 +6,7 @@ requires-python = ">=3.14.2"
 
 [dependency-groups]
 dev = [
-    "defusedxml==0.7.1",
+    "aiosunshine==1.0.0",
     "pytest-cov==7.1.0",
     "pytest-homeassistant==2026.12.0",
     "ruff==0.17.6",
@@ -48,6 +48,8 @@ ignore = [
   "S105", # Detection of passwords...
   "S106", # Detection of passwords...
   "SLF001", # Tests will access private/protected members...
+  "PLR0913", # Tests take many fixtures and parameters
+  "PLR0917", # Tests take many fixtures and parameters
 ]
 
 [tool.ruff.lint.flake8-pytest-style]

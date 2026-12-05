@@ -22,6 +22,6 @@ class SunshineEntity(CoordinatorEntity[SunshineCoordinator]):
             name=coordinator.data.hostname,
             manufacturer="LizardByte",
             model="Sunshine",
-            sw_version=coordinator.data.version,
-            configuration_url=coordinator.client.web_ui_url,
+            sw_version=coordinator.system_info.version,
+            configuration_url=str(coordinator.client.web_ui_url),
         )

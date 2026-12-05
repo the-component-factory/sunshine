@@ -3,11 +3,11 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
+from aiosunshine import ServerInfo, SystemInfo
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.sunshine.api import ServerInfo
 from custom_components.sunshine.const import DOMAIN
 
 UNIQUE_ID = "0123456789ABCDEF"
@@ -25,20 +25,19 @@ def mock_setup_entry() -> Generator[AsyncMock]:
 @pytest.fixture
 def mock_sunshine_client() -> Generator[AsyncMock]:
     """Mock the Sunshine client."""
-    with (
-        patch(
-            "custom_components.sunshine.SunshineClient", autospec=True
-        ) as mock_client,
-        patch("custom_components.sunshine.config_flow.SunshineClient", new=mock_client),
-    ):
+    with patch(
+        "custom_components.sunshine.SunshineClient", autospec=True
+    ) as mock_client:
         client = mock_client.return_value
         client.web_ui_url = "https://192.168.1.2:47990"
         client.get_server_info.return_value = ServerInfo(
             unique_id=UNIQUE_ID,
             hostname="gaming-pc",
-            version="2025.628.4510",
-            streaming=True,
+            current_app_id=881448767,
             is_sunshine=True,
+        )
+        client.get_system_info.return_value = SystemInfo(
+            version="2025.628.4510", platform="windows"
         )
         yield client
 

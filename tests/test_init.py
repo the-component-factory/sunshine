@@ -2,12 +2,11 @@
 
 from unittest.mock import AsyncMock
 
+from aiosunshine import SunshineAuthenticationError, SunshineConnectionError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-
-from custom_components.sunshine.api import SunshineConnectionError
 
 from . import setup_integration
 
@@ -24,12 +23,38 @@ async def test_setup_and_unload(
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
 
-async def test_setup_retry(
+@pytest.mark.parametrize(
+    ("method", "exception", "state"),
+    [
+        pytest.param(
+            "get_system_info",
+            SunshineConnectionError,
+            ConfigEntryState.SETUP_RETRY,
+            id="system_info_offline",
+        ),
+        pytest.param(
+            "get_system_info",
+            SunshineAuthenticationError,
+            ConfigEntryState.SETUP_ERROR,
+            id="system_info_invalid_auth",
+        ),
+        pytest.param(
+            "get_server_info",
+            SunshineConnectionError,
+            ConfigEntryState.SETUP_RETRY,
+            id="server_info_offline",
+        ),
+    ],
+)
+async def test_setup_errors(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_sunshine_client: AsyncMock,
+    method: str,
+    exception: type[Exception],
+    state: ConfigEntryState,
 ) -> None:
-    """Test that setup retries when Sunshine is offline."""
-    mock_sunshine_client.get_server_info.side_effect = SunshineConnectionError
+    """Test that setup retries when offline and stops on a wrong login."""
+    getattr(mock_sunshine_client, method).side_effect = exception
     await setup_integration(hass, mock_config_entry)
-    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert mock_config_entry.state is state

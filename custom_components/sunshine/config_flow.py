@@ -2,23 +2,21 @@
 
 from typing import Any
 
+from aiosunshine import (
+    ServerInfo,
+    SunshineAuthenticationError,
+    SunshineConnectionError,
+    SunshineError,
+)
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import voluptuous as vol
 
-from .api import (
-    DEFAULT_PORT,
-    ServerInfo,
-    SunshineAuthError,
-    SunshineClient,
-    SunshineConnectionError,
-    SunshineError,
-)
-from .const import CONF_PORT_SETTINGS, DOMAIN, LOGGER
+from . import create_client
+from .const import CONF_PORT_SETTINGS, DEFAULT_PORT, DOMAIN, LOGGER
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
@@ -46,24 +44,15 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
     _discovered_host: str
     _discovered_port: int
 
-    def _client(self, data: dict[str, Any]) -> SunshineClient:
-        return SunshineClient(
-            async_get_clientsession(self.hass, verify_ssl=False),
-            data[CONF_HOST],
-            data.get(CONF_USERNAME, ""),
-            data.get(CONF_PASSWORD, ""),
-            data[CONF_PORT],
-        )
-
     async def _async_validate(
         self, data: dict[str, Any]
     ) -> tuple[ServerInfo | None, dict[str, str]]:
         """Check that Sunshine is reachable and the credentials work."""
-        client = self._client(data)
+        client = create_client(self.hass, data)
         try:
             info = await client.get_server_info()
-            await client.check_auth()
-        except SunshineAuthError:
+            await client.get_system_info()
+        except SunshineAuthenticationError:
             return None, {"base": "invalid_auth"}
         except SunshineConnectionError:
             return None, {"base": "cannot_connect"}
@@ -105,8 +94,9 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
         # Sunshine announces its base port, the same port the user can set.
         self._discovered_host = discovery_info.host
         self._discovered_port = discovery_info.port or DEFAULT_PORT
-        client = self._client(
-            {CONF_HOST: self._discovered_host, CONF_PORT: self._discovered_port}
+        client = create_client(
+            self.hass,
+            {CONF_HOST: self._discovered_host, CONF_PORT: self._discovered_port},
         )
         try:
             info = await client.get_server_info()

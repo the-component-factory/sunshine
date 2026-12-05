@@ -2,14 +2,13 @@
 
 from unittest.mock import AsyncMock
 
+from aiosunshine import SunshineError
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-
-from custom_components.sunshine.api import SunshineError
 
 from . import setup_integration
 

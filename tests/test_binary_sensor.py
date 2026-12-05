@@ -3,12 +3,11 @@
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
+from aiosunshine import ServerInfo, SunshineConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
-
-from custom_components.sunshine.api import ServerInfo, SunshineConnectionError
 
 from . import setup_integration
 
@@ -28,8 +27,7 @@ async def test_streaming(
     mock_sunshine_client.get_server_info.return_value = ServerInfo(
         unique_id="0123456789ABCDEF",
         hostname="gaming-pc",
-        version="2025.628.4510",
-        streaming=False,
+        current_app_id=0,
         is_sunshine=True,
     )
     freezer.tick(timedelta(seconds=10))

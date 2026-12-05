@@ -3,6 +3,12 @@
 from ipaddress import ip_address
 from unittest.mock import AsyncMock
 
+from aiosunshine import (
+    ServerInfo,
+    SunshineAuthenticationError,
+    SunshineConnectionError,
+    SunshineError,
+)
 from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -11,12 +17,6 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.sunshine.api import (
-    ServerInfo,
-    SunshineAuthError,
-    SunshineConnectionError,
-    SunshineError,
-)
 from custom_components.sunshine.const import CONF_PORT_SETTINGS, DOMAIN
 
 from .conftest import UNIQUE_ID
@@ -78,7 +78,10 @@ async def test_default_port(
             id="cannot_connect",
         ),
         pytest.param(
-            "check_auth", SunshineAuthError, "invalid_auth", id="invalid_auth"
+            "get_system_info",
+            SunshineAuthenticationError,
+            "invalid_auth",
+            id="invalid_auth",
         ),
         pytest.param("get_server_info", SunshineError, "unknown", id="unknown"),
     ],
@@ -167,7 +170,7 @@ async def test_zeroconf_invalid_auth(
     hass: HomeAssistant, mock_sunshine_client: AsyncMock
 ) -> None:
     """Test that wrong credentials for a discovered host can be fixed."""
-    mock_sunshine_client.check_auth.side_effect = SunshineAuthError
+    mock_sunshine_client.get_system_info.side_effect = SunshineAuthenticationError
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_ZEROCONF}, data=ZEROCONF_DISCOVERY
     )
@@ -177,7 +180,7 @@ async def test_zeroconf_invalid_auth(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
 
-    mock_sunshine_client.check_auth.side_effect = None
+    mock_sunshine_client.get_system_info.side_effect = None
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "pass"}
     )
@@ -219,8 +222,7 @@ async def test_zeroconf_not_sunshine(
     mock_sunshine_client.get_server_info.return_value = ServerInfo(
         unique_id="FEDCBA9876543210",
         hostname="old-pc",
-        version="7.1.431.0",
-        streaming=False,
+        current_app_id=0,
         is_sunshine=False,
     )
     result = await hass.config_entries.flow.async_init(

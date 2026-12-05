@@ -1,14 +1,19 @@
 {
   "domain": "sunshine",
   "name": "Sunshine",
-  "codeowners": [],
+  "categories": [
+    "media_entertainment.gaming"
+  ],
+  "codeowners": [
+    "@joostlek"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/the-component-factory/sunshine",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/the-component-factory/sunshine/issues",
   "requirements": [
-    "defusedxml==0.7.1"
+    "aiosunshine==1.0.0"
   ],
   "version": "0.1.0",
   "zeroconf": [
