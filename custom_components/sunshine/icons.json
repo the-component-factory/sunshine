@@ -1,0 +1,25 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "app_running": {
+        "default": "mdi:controller-off",
+        "state": {
+          "on": "mdi:controller"
+        }
+      }
+    },
+    "button": {
+      "close_app": {
+        "default": "mdi:close-box"
+      }
+    },
+    "switch": {
+      "client_access": {
+        "default": "mdi:account-check",
+        "state": {
+          "off": "mdi:account-cancel"
+        }
+      }
+    }
+  }
+}
