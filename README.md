@@ -40,6 +40,14 @@ To add a host by hand, go to **Settings** > **Devices & services** > **Add integ
 - **Username** and **Password**: the credentials of the Sunshine Web UI.
 - **Port settings** > **Port**: the Port setting in Sunshine. The default is 47989. Change it only if you changed it in Sunshine.
 
+### Pairing
+
+During setup, Home Assistant pairs with Sunshine as a Moonlight client named **Home Assistant**. You do not enter a PIN. Home Assistant uses the Web UI login to enter its own PIN. Sunshine shows a short "PIN required" notification on the computer while it pairs.
+
+The pairing lets Home Assistant use the GameStream API of Sunshine, like a Moonlight client does. Home Assistant gets a **Home Assistant access** switch, in the configuration entities of the device. If you turn it off, Sunshine blocks Home Assistant as a client. The other entities keep working.
+
+Pairing needs Sunshine 2026.914.233613 or later. With an older version, Home Assistant adds the host without pairing. All the features above keep working. To pair after you update Sunshine, reconfigure the host: go to **Settings** > **Devices & services**, select **Sunshine**, select the three dots next to the host, and then select **Reconfigure**. Reconfigure pairs a host that is not paired yet.
+
 ## Actions
 
 ### `sunshine.pair`
@@ -232,6 +240,15 @@ Sunshine did not pair the client. Do these checks:
 1. Make sure that you entered the PIN that Moonlight shows now. Moonlight shows a new PIN each time you select **Pair**.
 2. Make sure that Moonlight still shows the PIN. If Moonlight shows that pairing failed, select **Pair** in Moonlight again and use the new PIN.
 
+### Pairing with Home Assistant failed
+
+Home Assistant could not pair with Sunshine during setup or reconfigure. Do these checks:
+
+1. Try again. Pairing must complete within 30 seconds.
+2. If Sunshine has too many open pairing requests, wait 5 minutes. Sunshine drops open requests after 5 minutes.
+3. If the error says that Sunshine did not accept the PIN, make sure that nobody enters a PIN in the Sunshine Web UI at the same time.
+4. If the error says that the host did not prove that it owns its certificate, make sure that the host address points to the computer that runs Sunshine, and not to a proxy.
+
 ### Home Assistant does not find the host
 
 Sunshine announces itself with zeroconf (`_nvstream._tcp`). Discovery does not work in these cases:
@@ -248,4 +265,6 @@ You can always add the host by hand. See [Configuration](#configuration).
 2. Select the three dots next to the host, and then select **Delete**.
 3. Optional: to remove the integration files, go to **Settings** > **Marketplace**, open **Sunshine**, and select **Remove**. Then restart Home Assistant.
 
-The integration makes no changes in Sunshine that you must undo. Moonlight clients that you blocked stay blocked. To allow them again, use the Sunshine Web UI.
+Moonlight clients that you blocked stay blocked. To allow them again, use the Sunshine Web UI.
+
+When you delete the host, Home Assistant unpairs itself from Sunshine. If Sunshine is offline at that time, Home Assistant stays paired. To unpair it, open the Sunshine Web UI, go to the client list, and remove the client named **Home Assistant**.

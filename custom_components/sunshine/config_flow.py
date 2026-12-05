@@ -4,10 +4,19 @@ from collections.abc import Mapping
 from typing import Any
 
 from aiosunshine import (
+    ClientIdentity,
+    PairingResult,
     ServerInfo,
     SunshineAuthenticationError,
+    SunshineClient,
     SunshineConnectionError,
     SunshineError,
+    SunshinePairingError,
+    SunshinePairingInProgressError,
+    SunshinePairingNotGenuineError,
+    SunshinePairingTimeoutError,
+    SunshinePairingUnsupportedError,
+    SunshinePairingWrongPinError,
 )
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
@@ -17,7 +26,18 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import probatio
 
 from . import create_client
-from .const import CONF_PORT_SETTINGS, DEFAULT_PORT, DOMAIN, LOGGER
+from .const import (
+    CONF_CLIENT_CERTIFICATE,
+    CONF_CLIENT_PRIVATE_KEY,
+    CONF_CLIENT_UNIQUE_ID,
+    CONF_CLIENT_UUID,
+    CONF_PORT_SETTINGS,
+    CONF_SERVER_CERTIFICATE,
+    DEFAULT_PORT,
+    DOMAIN,
+    LOGGER,
+    PAIRING_CLIENT_NAME,
+)
 
 PORT_SETTINGS_SECTION = section(
     probatio.Schema({probatio.Required(CONF_PORT, default=DEFAULT_PORT): cv.port}),
@@ -71,6 +91,62 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "unknown"}
         return info, {}
 
+    async def _async_pair(
+        self, data: dict[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        """Pair Home Assistant with Sunshine as a GameStream client.
+
+        Return the entry data of the pairing. The data is empty when Sunshine
+        is too old to pair, because all other features work without pairing.
+        """
+        identity = await self.hass.async_add_executor_job(ClientIdentity.generate)
+        client = create_client(self.hass, data)
+        try:
+            result, errors = await self._async_pair_client(client, identity)
+        except SunshinePairingUnsupportedError:
+            LOGGER.debug("Sunshine is too old to pair, continuing without pairing")
+            return {}, {}
+        except SunshineAuthenticationError:
+            return None, {"base": "invalid_auth"}
+        except SunshineConnectionError:
+            return None, {"base": "cannot_connect"}
+        except SunshineError:
+            LOGGER.exception("Unexpected error")
+            return None, {"base": "unknown"}
+        if result is None:
+            return None, errors
+        return {
+            CONF_CLIENT_UNIQUE_ID: identity.unique_id,
+            CONF_CLIENT_CERTIFICATE: identity.certificate_pem,
+            CONF_CLIENT_PRIVATE_KEY: identity.private_key_pem,
+            CONF_SERVER_CERTIFICATE: result.server_certificate_pem,
+            CONF_CLIENT_UUID: result.client_uuid,
+        }, {}
+
+    async def _async_pair_client(
+        self, client: SunshineClient, identity: ClientIdentity
+    ) -> tuple[PairingResult | None, dict[str, str]]:
+        """Pair the identity and return the result or the pairing error.
+
+        Errors that are not pairing errors, such as a lost connection, pass
+        through to the caller.
+        """
+        try:
+            result = await client.pair_client(identity, name=PAIRING_CLIENT_NAME)
+        except SunshinePairingWrongPinError:
+            error = "pairing_wrong_pin"
+        except SunshinePairingNotGenuineError:
+            error = "pairing_not_genuine"
+        except SunshinePairingInProgressError:
+            error = "pairing_in_progress"
+        except SunshinePairingTimeoutError:
+            error = "pairing_timeout"
+        except SunshinePairingError:
+            error = "pairing_failed"
+        else:
+            return result, {}
+        return None, {"base": error}
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -87,7 +163,11 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             if info is not None:
                 await self.async_set_unique_id(info.unique_id)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=info.hostname, data=data)
+                pairing, errors = await self._async_pair(data)
+                if pairing is not None:
+                    return self.async_create_entry(
+                        title=info.hostname, data=data | pairing
+                    )
 
         return self.async_show_form(
             step_id="user",
@@ -136,7 +216,11 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             }
             info, errors = await self._async_validate(data)
             if info is not None:
-                return self.async_create_entry(title=info.hostname, data=data)
+                pairing, errors = await self._async_pair(data)
+                if pairing is not None:
+                    return self.async_create_entry(
+                        title=info.hostname, data=data | pairing
+                    )
 
         return self.async_show_form(
             step_id="zeroconf_confirm",
@@ -191,15 +275,20 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_HOST: user_input[CONF_HOST],
                 CONF_PORT: user_input[CONF_PORT_SETTINGS][CONF_PORT],
             }
-            info, errors = await self._async_validate(
-                {**reconfigure_entry.data, **data_updates}
-            )
+            data = {**reconfigure_entry.data, **data_updates}
+            info, errors = await self._async_validate(data)
             if info is not None:
                 await self.async_set_unique_id(info.unique_id)
                 self._abort_if_unique_id_mismatch()
-                return self.async_update_reload_and_abort(
-                    reconfigure_entry, data_updates=data_updates
-                )
+                # The pairing belongs to the Sunshine installation, not to the
+                # address. Pair only an entry that has no pairing yet.
+                pairing: dict[str, Any] | None = {}
+                if CONF_CLIENT_CERTIFICATE not in reconfigure_entry.data:
+                    pairing, errors = await self._async_pair(data)
+                if pairing is not None:
+                    return self.async_update_reload_and_abort(
+                        reconfigure_entry, data_updates=data_updates | pairing
+                    )
 
         return self.async_show_form(
             step_id="reconfigure",

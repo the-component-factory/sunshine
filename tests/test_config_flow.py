@@ -1,6 +1,7 @@
 """Tests for the Sunshine config flow."""
 
 from ipaddress import ip_address
+from typing import Any
 from unittest.mock import AsyncMock
 
 from aiosunshine import (
@@ -8,6 +9,12 @@ from aiosunshine import (
     SunshineAuthenticationError,
     SunshineConnectionError,
     SunshineError,
+    SunshinePairingError,
+    SunshinePairingInProgressError,
+    SunshinePairingNotGenuineError,
+    SunshinePairingTimeoutError,
+    SunshinePairingUnsupportedError,
+    SunshinePairingWrongPinError,
 )
 from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
@@ -17,10 +24,14 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.sunshine.const import CONF_PORT_SETTINGS, DOMAIN
+from custom_components.sunshine.const import (
+    CONF_CLIENT_UUID,
+    CONF_PORT_SETTINGS,
+    DOMAIN,
+)
 
 from . import setup_integration
-from .conftest import UNIQUE_ID
+from .conftest import CLIENT_IDENTITY, HOME_ASSISTANT_UUID, PAIRING_DATA, UNIQUE_ID
 
 USER_INPUT = {
     CONF_HOST: "192.168.1.2",
@@ -50,7 +61,11 @@ async def test_full_flow(hass: HomeAssistant, mock_sunshine_client: AsyncMock) -
         CONF_USERNAME: "user",
         CONF_PASSWORD: "pass",
         CONF_PORT: 48000,
+        **PAIRING_DATA,
     }
+    mock_sunshine_client.pair_client.assert_awaited_once_with(
+        CLIENT_IDENTITY, name="Home Assistant"
+    )
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -113,6 +128,76 @@ async def test_flow_errors(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
+PAIRING_ERRORS = [
+    pytest.param(SunshinePairingWrongPinError, "pairing_wrong_pin", id="wrong_pin"),
+    pytest.param(
+        SunshinePairingNotGenuineError, "pairing_not_genuine", id="not_genuine"
+    ),
+    pytest.param(
+        SunshinePairingInProgressError, "pairing_in_progress", id="in_progress"
+    ),
+    pytest.param(SunshinePairingTimeoutError, "pairing_timeout", id="timeout"),
+    pytest.param(SunshinePairingError, "pairing_failed", id="pairing_failed"),
+    pytest.param(SunshineAuthenticationError, "invalid_auth", id="invalid_auth"),
+    pytest.param(SunshineConnectionError, "cannot_connect", id="cannot_connect"),
+    pytest.param(SunshineError, "unknown", id="unknown"),
+]
+
+
+@pytest.mark.parametrize(("exception", "error"), PAIRING_ERRORS)
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_pairing_errors(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    exception: type[Exception],
+    error: str,
+) -> None:
+    """Test that a failed pairing shows an error and can recover."""
+    mock_sunshine_client.pair_client.side_effect = exception
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+
+    mock_sunshine_client.pair_client.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_HOST: "192.168.1.2",
+        CONF_USERNAME: "user",
+        CONF_PASSWORD: "pass",
+        CONF_PORT: 48000,
+        **PAIRING_DATA,
+    }
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_pairing_unsupported(
+    hass: HomeAssistant, mock_sunshine_client: AsyncMock
+) -> None:
+    """Test that a Sunshine version that cannot pair is added without pairing."""
+    mock_sunshine_client.pair_client.side_effect = SunshinePairingUnsupportedError
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_HOST: "192.168.1.2",
+        CONF_USERNAME: "user",
+        CONF_PASSWORD: "pass",
+        CONF_PORT: 48000,
+    }
+
+
 @pytest.mark.usefixtures("mock_sunshine_client")
 async def test_already_configured(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
@@ -163,6 +248,7 @@ async def test_zeroconf_flow(
         CONF_USERNAME: "user",
         CONF_PASSWORD: "pass",
         CONF_PORT: 48000,
+        **PAIRING_DATA,
     }
 
 
@@ -186,6 +272,35 @@ async def test_zeroconf_invalid_auth(
         result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "pass"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_zeroconf_pairing_error(
+    hass: HomeAssistant, mock_sunshine_client: AsyncMock
+) -> None:
+    """Test that a failed pairing of a discovered host can be retried."""
+    mock_sunshine_client.pair_client.side_effect = SunshinePairingTimeoutError
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=ZEROCONF_DISCOVERY
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "pass"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "pairing_timeout"}
+
+    mock_sunshine_client.pair_client.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "pass"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_HOST: "192.168.1.3",
+        CONF_USERNAME: "user",
+        CONF_PASSWORD: "pass",
+        CONF_PORT: 48000,
+        **PAIRING_DATA,
+    }
 
 
 async def test_zeroconf_already_configured(
@@ -263,6 +378,7 @@ async def test_reauth_flow(
         CONF_USERNAME: "new-user",
         CONF_PASSWORD: "new-pass",
         CONF_PORT: 47989,
+        **PAIRING_DATA,
     }
 
 
@@ -322,7 +438,76 @@ async def test_reconfigure_flow(
         CONF_USERNAME: "user",
         CONF_PASSWORD: "pass",
         CONF_PORT: 48000,
+        **PAIRING_DATA,
     }
+    mock_sunshine_client.pair_client.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("pairing_side_effect", "expected_pairing_data"),
+    [
+        pytest.param(None, PAIRING_DATA, id="paired"),
+        pytest.param(SunshinePairingUnsupportedError, {}, id="unsupported"),
+    ],
+)
+@pytest.mark.parametrize("pairing_data", [{}])
+async def test_reconfigure_pairs(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    pairing_side_effect: type[Exception] | None,
+    expected_pairing_data: dict[str, Any],
+) -> None:
+    """Test that reconfigure pairs an entry that is not paired yet."""
+    mock_sunshine_client.pair_client.side_effect = pairing_side_effect
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: "192.168.1.2", CONF_PORT_SETTINGS: {CONF_PORT: 47989}},
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data == {
+        CONF_HOST: "192.168.1.2",
+        CONF_USERNAME: "user",
+        CONF_PASSWORD: "pass",
+        CONF_PORT: 47989,
+        **expected_pairing_data,
+    }
+    mock_sunshine_client.pair_client.assert_awaited_once_with(
+        CLIENT_IDENTITY, name="Home Assistant"
+    )
+
+
+@pytest.mark.parametrize("pairing_data", [{}])
+async def test_reconfigure_pairing_error(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that a failed pairing during reconfigure can be retried."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    mock_sunshine_client.pair_client.side_effect = SunshinePairingWrongPinError
+    reconfigure_input = {
+        CONF_HOST: "192.168.1.2",
+        CONF_PORT_SETTINGS: {CONF_PORT: 47989},
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], reconfigure_input
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "pairing_wrong_pin"}
+
+    mock_sunshine_client.pair_client.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], reconfigure_input
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data[CONF_CLIENT_UUID] == HOME_ASSISTANT_UUID
 
 
 async def test_reconfigure_unique_id_mismatch(

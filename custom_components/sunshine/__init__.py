@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from aiosunshine import SunshineClient
+from aiosunshine import ClientIdentity, SunshineClient, SunshineError
 from homeassistant.const import (
     CONF_HOST,
     CONF_PASSWORD,
@@ -16,7 +16,15 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import (
+    CONF_CLIENT_CERTIFICATE,
+    CONF_CLIENT_PRIVATE_KEY,
+    CONF_CLIENT_UNIQUE_ID,
+    CONF_CLIENT_UUID,
+    CONF_SERVER_CERTIFICATE,
+    DOMAIN,
+    LOGGER,
+)
 from .coordinator import (
     SunshineConfigEntry,
     SunshineCoordinator,
@@ -59,6 +67,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> bool:
     """Set up Sunshine from a config entry."""
     client = create_client(hass, entry.data)
+    # Entries of a Sunshine version that cannot pair have no pairing data.
+    if CONF_CLIENT_CERTIFICATE in entry.data:
+        client.set_identity(
+            ClientIdentity(
+                unique_id=entry.data[CONF_CLIENT_UNIQUE_ID],
+                certificate_pem=entry.data[CONF_CLIENT_CERTIFICATE],
+                private_key_pem=entry.data[CONF_CLIENT_PRIVATE_KEY],
+            ),
+            entry.data[CONF_SERVER_CERTIFICATE],
+        )
     coordinator = SunshineCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     update_coordinator = SunshineUpdateCoordinator(hass, entry, client)
@@ -73,3 +91,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> 
 async def async_unload_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SunshineConfigEntry) -> None:
+    """Unpair Home Assistant from Sunshine when the entry is removed."""
+    if not (client_uuid := entry.data.get(CONF_CLIENT_UUID)):
+        return
+    client = create_client(hass, entry.data)
+    # Sunshine can be offline or the client can be unpaired already. The
+    # removal must still succeed, so the user can unpair by hand.
+    try:
+        await client.unpair_client(client_uuid)
+    except SunshineError as err:
+        LOGGER.warning(
+            "Could not unpair Home Assistant from Sunshine on %s: %s",
+            entry.data[CONF_HOST],
+            err,
+        )
