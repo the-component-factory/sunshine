@@ -13,7 +13,7 @@ from aiosunshine import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN, LOGGER
@@ -52,7 +52,7 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
         try:
             self.system_info = await self.client.get_system_info()
         except SunshineAuthenticationError as err:
-            raise ConfigEntryError(str(err)) from err
+            raise ConfigEntryAuthFailed(str(err)) from err
         except SunshineError as err:
             raise UpdateFailed(str(err)) from err
 
@@ -60,6 +60,8 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
         try:
             server_info = await self.client.get_server_info()
             clients = await self.client.get_paired_clients()
+        except SunshineAuthenticationError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         except SunshineError as err:
             raise UpdateFailed(str(err)) from err
         return SunshineData(

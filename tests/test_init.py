@@ -1,12 +1,14 @@
 """Tests for the Sunshine integration setup."""
 
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 from aiosunshine import SunshineAuthenticationError, SunshineConnectionError
-from homeassistant.config_entries import ConfigEntryState
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from . import setup_integration
 
@@ -58,3 +60,30 @@ async def test_setup_errors(
     getattr(mock_sunshine_client, method).side_effect = exception
     await setup_integration(hass, mock_config_entry)
     assert mock_config_entry.state is state
+
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        pytest.param("get_server_info", id="server_info"),
+        pytest.param("get_paired_clients", id="paired_clients"),
+    ],
+)
+async def test_update_invalid_auth_starts_reauth(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+    freezer: FrozenDateTimeFactory,
+    method: str,
+) -> None:
+    """Test that a rejected login during an update starts a reauth flow."""
+    await setup_integration(hass, mock_config_entry)
+    getattr(mock_sunshine_client, method).side_effect = SunshineAuthenticationError
+    freezer.tick(timedelta(seconds=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    flows = hass.config_entries.flow.async_progress()
+    assert len(flows) == 1
+    assert flows[0]["context"]["source"] == SOURCE_REAUTH
+    assert flows[0]["context"]["entry_id"] == mock_config_entry.entry_id
