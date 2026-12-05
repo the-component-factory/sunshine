@@ -1,6 +1,5 @@
 """Data update coordinator for the Sunshine integration."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import timedelta
 
@@ -11,26 +10,17 @@ from aiosunshine import (
     Release,
     ServerInfo,
     SunshineAuthenticationError,
-    SunshineCertificateMismatchError,
     SunshineClient,
-    SunshineClientNotAuthorizedError,
     SunshineError,
     SystemInfo,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import (
-    CONF_CLIENT_CERTIFICATE,
-    CONF_CLIENT_UUID,
-    CONF_MAC,
-    DOMAIN,
-    ISSUE_PAIRING,
-    LOGGER,
-)
+from .const import CONF_CLIENT_CERTIFICATE, CONF_MAC, DOMAIN, LOGGER
 
 type SunshineConfigEntry = ConfigEntry[SunshineRuntimeData]
 
@@ -81,7 +71,7 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             self.system_info = await self.client.get_system_info()
             await self._async_fetch_apps()
             if self.paired:
-                await self._async_check_pairing()
+                await self._async_store_mac_address()
         except SunshineAuthenticationError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
@@ -117,61 +107,20 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             pending_pairings={pairing.id: pairing for pairing in pending_pairings},
         )
 
-    async def _async_check_pairing(self) -> None:
+    async def _async_store_mac_address(self) -> None:
         # Sunshine sends the MAC address only to a paired client. Store it, so
         # the device keeps its MAC connection while the host is off.
         try:
             server_info = await self.client.get_paired_server_info()
-        except SunshineClientNotAuthorizedError:
-            # The first refresh fetches the client list after this setup step,
-            # so fetch it here to tell a lost pairing from turned off access.
-            clients = await self.client.get_paired_clients()
-            if not self.access_turned_off({client.uuid: client for client in clients}):
-                self.async_create_pairing_issue("not_paired")
-            return
-        except SunshineCertificateMismatchError:
-            self.async_create_pairing_issue("certificate_changed")
-            return
         except SunshineError as err:
             LOGGER.debug("Could not fetch the paired server info: %s", err)
             return
-        self.async_delete_pairing_issue()
         mac_address = server_info.mac_address
         if mac_address and mac_address != self.config_entry.data.get(CONF_MAC):
             self.hass.config_entries.async_update_entry(
                 self.config_entry,
                 data={**self.config_entry.data, CONF_MAC: mac_address},
             )
-
-    def access_turned_off(self, clients: Mapping[str, PairedClient]) -> bool:
-        """Return if the user turned off the access of Home Assistant.
-
-        Sunshine rejects a blocked client and an unpaired client the same way.
-        Only the client list tells them apart.
-        """
-        uuid = self.config_entry.data.get(CONF_CLIENT_UUID)
-        client = clients.get(uuid) if uuid else None
-        return client is not None and not client.enabled
-
-    def async_create_pairing_issue(self, translation_key: str) -> None:
-        """Create the repair issue that pairs Home Assistant again."""
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            # The fix flow reads the entry ID from the issue ID.
-            f"{ISSUE_PAIRING}_{self.config_entry.entry_id}",
-            config_entry_id=self.config_entry.entry_id,
-            is_fixable=True,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key=translation_key,
-            translation_placeholders={"name": self.config_entry.title},
-        )
-
-    def async_delete_pairing_issue(self) -> None:
-        """Delete the repair issue after the pairing worked."""
-        ir.async_delete_issue(
-            self.hass, DOMAIN, f"{ISSUE_PAIRING}_{self.config_entry.entry_id}"
-        )
 
     async def async_refresh_apps(self) -> None:
         """Fetch the apps again and update the current app.

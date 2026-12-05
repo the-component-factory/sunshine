@@ -1,21 +1,18 @@
 """Tests for the Sunshine integration setup."""
 
 from datetime import timedelta
-from typing import Any
 from unittest.mock import AsyncMock
 
 from aiosunshine import (
-    PairedClient,
     ServerInfo,
     SunshineAuthenticationError,
     SunshineCertificateMismatchError,
-    SunshineClientNotAuthorizedError,
     SunshineConnectionError,
 )
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
@@ -28,11 +25,8 @@ from .conftest import (
     MAC_ADDRESS,
     PAIRING_DATA,
     SERVER_CERTIFICATE,
-    STEAM_DECK_UUID,
     UNIQUE_ID,
 )
-
-STEAM_DECK = PairedClient(name="Steam Deck", uuid=STEAM_DECK_UUID, enabled=True)
 
 
 @pytest.mark.usefixtures("mock_sunshine_client")
@@ -279,109 +273,3 @@ async def test_no_paired_requests_without_pairing(
     """Test that an entry without pairing sends no paired requests."""
     await setup_integration(hass, mock_config_entry)
     mock_sunshine_client.get_paired_server_info.assert_not_awaited()
-
-
-@pytest.mark.parametrize(
-    ("side_effect", "clients", "pairing_data", "issues"),
-    [
-        pytest.param(
-            SunshineClientNotAuthorizedError,
-            [STEAM_DECK],
-            PAIRING_DATA,
-            {"not_paired"},
-            id="not_paired",
-        ),
-        pytest.param(
-            SunshineClientNotAuthorizedError,
-            [
-                STEAM_DECK,
-                PairedClient(
-                    name="Home Assistant", uuid=HOME_ASSISTANT_UUID, enabled=True
-                ),
-            ],
-            {**PAIRING_DATA, CONF_CLIENT_UUID: None},
-            {"not_paired"},
-            id="unknown_uuid",
-        ),
-        pytest.param(
-            SunshineClientNotAuthorizedError,
-            [
-                STEAM_DECK,
-                PairedClient(
-                    name="Home Assistant", uuid=HOME_ASSISTANT_UUID, enabled=False
-                ),
-            ],
-            PAIRING_DATA,
-            set(),
-            id="access_turned_off",
-        ),
-        pytest.param(
-            SunshineCertificateMismatchError,
-            [STEAM_DECK],
-            PAIRING_DATA,
-            {"certificate_changed"},
-            id="certificate_changed",
-        ),
-        pytest.param(
-            SunshineConnectionError, [STEAM_DECK], PAIRING_DATA, set(), id="offline"
-        ),
-    ],
-)
-async def test_pairing_issue(
-    hass: HomeAssistant,
-    mock_config_entry: MockConfigEntry,
-    mock_sunshine_client: AsyncMock,
-    issue_registry: ir.IssueRegistry,
-    side_effect: type[Exception],
-    clients: list[PairedClient],
-    pairing_data: dict[str, Any],
-    issues: set[str],
-) -> None:
-    """Test that setup creates a repair issue only for a broken pairing."""
-    mock_sunshine_client.get_paired_server_info.side_effect = side_effect
-    mock_sunshine_client.get_paired_clients.return_value = clients
-    await setup_integration(hass, mock_config_entry)
-    assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert {
-        issue.translation_key
-        for issue in issue_registry.issues.values()
-        if issue.issue_id == f"pairing_{mock_config_entry.entry_id}"
-        and issue.is_fixable
-        and issue.translation_placeholders == {"name": "gaming-pc"}
-    } == issues
-
-
-@pytest.mark.usefixtures("mock_sunshine_client")
-async def test_pairing_issue_deleted(
-    hass: HomeAssistant,
-    mock_config_entry: MockConfigEntry,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """Test that a working pairing at setup deletes the repair issue."""
-    mock_config_entry.add_to_hass(hass)
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        f"pairing_{mock_config_entry.entry_id}",
-        is_fixable=True,
-        severity=ir.IssueSeverity.ERROR,
-        translation_key="not_paired",
-    )
-    await setup_integration(hass, mock_config_entry)
-    assert not issue_registry.issues
-
-
-async def test_pairing_issue_removed_with_entry(
-    hass: HomeAssistant,
-    mock_config_entry: MockConfigEntry,
-    mock_sunshine_client: AsyncMock,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """Test that removing the entry removes its repair issue."""
-    mock_sunshine_client.get_paired_server_info.side_effect = (
-        SunshineCertificateMismatchError
-    )
-    await setup_integration(hass, mock_config_entry)
-    assert issue_registry.issues
-    await hass.config_entries.async_remove(mock_config_entry.entry_id)
-    assert not issue_registry.issues

@@ -266,11 +266,11 @@ The **App** select shows an error that tells the cause:
 
 - **Sunshine already runs an app**: Sunshine starts an app only when no app runs. Press **Close app**, and then select the app again.
 - **Access is turned off**: turn on the **Home Assistant access** switch in the configuration entities of the device.
-- **Not paired**: Sunshine does not know Home Assistant as a client anymore, for example after you removed it from the client list. Home Assistant shows a repair to pair again.
-- **Different certificate**: Sunshine made a new certificate, for example after you reinstalled it. Home Assistant shows a repair to pair again.
+- **Not paired**: Sunshine does not know Home Assistant as a client anymore, for example after you removed it from the client list.
+- **Different certificate**: Sunshine made a new certificate, for example after you reinstalled it.
 - **Sunshine did not launch the app**: Sunshine has no display or encoder for the app. Make sure that a display is connected to the computer, or that a virtual display is set up. If you changed the app in Sunshine, reload the host.
 
-To pair again after **Not paired** or **Different certificate**, go to **Settings** > **System** > **Repairs**, select the Sunshine repair, and then select **Submit**. Home Assistant pairs with a new client identity and reloads the host. Home Assistant also shows the repair when it finds the problem at startup. It does not show the repair when you turned off the access of Home Assistant in Sunshine.
+To pair again after **Not paired** or **Different certificate**, delete the host and add it again.
 
 ### Sunshine version is unavailable
 

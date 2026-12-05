@@ -156,7 +156,7 @@
       "message": "Sunshine already runs an app. Close the app first."
     },
     "certificate_changed": {
-      "message": "Home Assistant cannot launch apps, because Sunshine uses a different certificate than during pairing. To pair again, open the repair in Settings > System > Repairs."
+      "message": "Home Assistant cannot launch apps, because Sunshine uses a different certificate than during pairing."
     },
     "command_failed": {
       "message": "An error occurred while sending the command to Sunshine."
@@ -180,7 +180,7 @@
       "message": "No Moonlight client waits to pair."
     },
     "not_paired": {
-      "message": "Home Assistant cannot launch apps, because it is not paired with Sunshine. To pair again, open the repair in Settings > System > Repairs."
+      "message": "Home Assistant cannot launch apps, because it is not paired with Sunshine."
     },
     "pairing_failed": {
       "message": "Pairing with {name} failed. Make sure that the PIN is correct and that Moonlight still shows it."
@@ -190,52 +190,6 @@
     },
     "update_failed": {
       "message": "An error occurred while fetching data from Sunshine."
-    }
-  },
-  "issues": {
-    "certificate_changed": {
-      "title": "Sunshine on {name} uses a different certificate",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Pair with Sunshine on {name} again",
-            "description": "Sunshine on {name} uses a different certificate than during pairing. Sunshine makes a new certificate when you reinstall it or delete its certificate files. Home Assistant does not trust the new certificate, so it cannot launch apps.\n\n1. Make sure that the host address points to the computer that runs Sunshine. A different certificate can also mean that a different device uses this address.\n2. Make sure that Sunshine runs on the computer.\n3. Select **Submit**.\n\nHome Assistant then pairs again as a Moonlight client named Home Assistant. Sunshine shows a short PIN notification on the host while it pairs. After the pairing, Home Assistant reloads the host."
-          }
-        },
-        "error": {
-          "cannot_connect": "Failed to connect",
-          "invalid_auth": "Invalid authentication",
-          "pairing_failed": "Pairing with Sunshine failed. Try again.",
-          "pairing_in_progress": "Sunshine has too many open pairing requests. Wait 5 minutes and try again.",
-          "pairing_not_genuine": "The host did not prove that it owns its certificate. Make sure that the host address points to the computer that runs Sunshine.",
-          "pairing_timeout": "Pairing did not complete in time. Try again.",
-          "pairing_unsupported": "This Sunshine version is too old to pair. Update Sunshine and try again.",
-          "pairing_wrong_pin": "Sunshine did not accept the pairing PIN. Another device or person may have answered the pairing request. Try again.",
-          "unknown": "Unexpected error"
-        }
-      }
-    },
-    "not_paired": {
-      "title": "Sunshine on {name} is not paired with Home Assistant",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Pair with Sunshine on {name} again",
-            "description": "Sunshine on {name} does not know Home Assistant as a client anymore, for example because you removed it from the Sunshine client list. Without the pairing, Home Assistant cannot launch apps.\n\n1. Make sure that Sunshine runs on the computer.\n2. Select **Submit**.\n\nHome Assistant then pairs again as a Moonlight client named Home Assistant. Sunshine shows a short PIN notification on the host while it pairs. After the pairing, Home Assistant reloads the host."
-          }
-        },
-        "error": {
-          "cannot_connect": "Failed to connect",
-          "invalid_auth": "Invalid authentication",
-          "pairing_failed": "Pairing with Sunshine failed. Try again.",
-          "pairing_in_progress": "Sunshine has too many open pairing requests. Wait 5 minutes and try again.",
-          "pairing_not_genuine": "The host did not prove that it owns its certificate. Make sure that the host address points to the computer that runs Sunshine.",
-          "pairing_timeout": "Pairing did not complete in time. Try again.",
-          "pairing_unsupported": "This Sunshine version is too old to pair. Update Sunshine and try again.",
-          "pairing_wrong_pin": "Sunshine did not accept the pairing PIN. Another device or person may have answered the pairing request. Try again.",
-          "unknown": "Unexpected error"
-        }
-      }
     }
   },
   "services": {

@@ -19,12 +19,12 @@ from homeassistant.components.select import (
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
-from custom_components.sunshine.const import CONF_CLIENT_UUID, DOMAIN
+from custom_components.sunshine.const import CONF_CLIENT_UUID
 
 from . import setup_integration
 from .conftest import HOME_ASSISTANT_UUID, PAIRING_DATA, STEAM_DECK_UUID, UNIQUE_ID
@@ -99,25 +99,15 @@ async def test_launch(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_sunshine_client: AsyncMock,
-    issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test that selecting an app launches it and deletes the repair issue."""
+    """Test that selecting an app launches it."""
     await setup_integration(hass, mock_config_entry)
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        f"pairing_{mock_config_entry.entry_id}",
-        is_fixable=True,
-        severity=ir.IssueSeverity.ERROR,
-        translation_key="not_paired",
-    )
     await _select(hass, "Desktop")
     mock_sunshine_client.launch_app.assert_awaited_once_with(1520446137)
-    assert not issue_registry.issues
 
 
 @pytest.mark.parametrize(
-    ("side_effect", "clients", "pairing_data", "message", "issues"),
+    ("side_effect", "clients", "pairing_data", "message"),
     [
         pytest.param(
             SunshineClientNotAuthorizedError,
@@ -129,7 +119,6 @@ async def test_launch(
             ],
             PAIRING_DATA,
             "because its access is turned off in Sunshine",
-            set(),
             id="access_turned_off",
         ),
         pytest.param(
@@ -137,7 +126,6 @@ async def test_launch(
             [STEAM_DECK],
             PAIRING_DATA,
             "because it is not paired with Sunshine",
-            {"not_paired"},
             id="not_paired",
         ),
         pytest.param(
@@ -145,7 +133,6 @@ async def test_launch(
             [STEAM_DECK],
             {**PAIRING_DATA, CONF_CLIENT_UUID: None},
             "because it is not paired with Sunshine",
-            {"not_paired"},
             id="unknown_uuid",
         ),
         pytest.param(
@@ -153,7 +140,6 @@ async def test_launch(
             [STEAM_DECK],
             PAIRING_DATA,
             "because Sunshine uses a different certificate than during pairing",
-            {"certificate_changed"},
             id="certificate_changed",
         ),
         pytest.param(
@@ -161,7 +147,6 @@ async def test_launch(
             [STEAM_DECK],
             PAIRING_DATA,
             "Sunshine already runs an app",
-            set(),
             id="app_running",
         ),
         pytest.param(
@@ -169,7 +154,6 @@ async def test_launch(
             [STEAM_DECK],
             PAIRING_DATA,
             "Sunshine did not launch Desktop",
-            set(),
             id="launch_failed",
         ),
     ],
@@ -180,22 +164,15 @@ async def test_launch_errors(
     mock_sunshine_client: AsyncMock,
     side_effect: type[Exception],
     clients: list[PairedClient],
-    issue_registry: ir.IssueRegistry,
     pairing_data: dict[str, Any],
     message: str,
-    issues: set[str],
 ) -> None:
-    """Test that a failed launch explains the cause and creates a repair issue."""
+    """Test that a failed launch raises an error that explains the cause."""
     mock_sunshine_client.get_paired_clients.return_value = clients
     mock_sunshine_client.launch_app.side_effect = side_effect
     await setup_integration(hass, mock_config_entry)
     with pytest.raises(HomeAssistantError, match=message):
         await _select(hass, "Desktop")
-    assert {
-        issue.translation_key
-        for issue in issue_registry.issues.values()
-        if issue.issue_id == f"pairing_{mock_config_entry.entry_id}"
-    } == issues
 
 
 async def test_access_turned_off_at_setup(
