@@ -3,7 +3,7 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
-from aiosunshine import PairedClient, ServerInfo, SystemInfo
+from aiosunshine import App, PairedClient, ServerInfo, SystemInfo
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -41,6 +41,10 @@ def mock_sunshine_client() -> Generator[AsyncMock]:
         client.get_paired_clients.return_value = [
             PairedClient(name="Steam Deck", uuid=STEAM_DECK_UUID, enabled=True),
             PairedClient(name="Living room TV", uuid=TV_UUID, enabled=False),
+        ]
+        client.get_apps.return_value = [
+            App(name="Desktop", id=1520446137),
+            App(name="Steam Big Picture", id=881448767),
         ]
         client.get_system_info.return_value = SystemInfo(
             version="2025.628.4510", platform="windows"

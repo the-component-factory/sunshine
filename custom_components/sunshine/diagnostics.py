@@ -22,4 +22,5 @@ async def async_get_config_entry_diagnostics(
         "system_info": asdict(coordinator.system_info),
         "server_info": asdict(coordinator.data.server_info),
         "clients": [asdict(client) for client in coordinator.data.clients.values()],
+        "apps": [asdict(app) for app in coordinator.apps],
     }

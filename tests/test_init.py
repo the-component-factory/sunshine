@@ -46,6 +46,18 @@ async def test_setup_and_unload(
             ConfigEntryState.SETUP_RETRY,
             id="server_info_offline",
         ),
+        pytest.param(
+            "get_apps",
+            SunshineConnectionError,
+            ConfigEntryState.SETUP_RETRY,
+            id="apps_offline",
+        ),
+        pytest.param(
+            "get_apps",
+            SunshineAuthenticationError,
+            ConfigEntryState.SETUP_ERROR,
+            id="apps_invalid_auth",
+        ),
     ],
 )
 async def test_setup_errors(

@@ -95,6 +95,11 @@
         "name": "Close app"
       }
     },
+    "sensor": {
+      "current_app": {
+        "name": "Current app"
+      }
+    },
     "switch": {
       "client_access": {
         "name": "{name} access"
