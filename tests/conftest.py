@@ -68,8 +68,20 @@ def mock_sunshine_client(
             PairedClient(name="Living room TV", uuid=TV_UUID, enabled=False),
         ]
         client.get_apps.return_value = [
-            App(name="Desktop", id=1520446137),
-            App(name="Steam Big Picture", id=881448767),
+            App(
+                name="Desktop",
+                id=1520446137,
+                index=0,
+                has_cover=True,
+                id_uses_index=False,
+            ),
+            App(
+                name="Steam Big Picture",
+                id=881448767,
+                index=1,
+                has_cover=True,
+                id_uses_index=False,
+            ),
         ]
         client.get_pending_pairings.return_value = pending_pairings
         client.get_system_info.return_value = SystemInfo(

@@ -71,7 +71,15 @@ async def test_current_app(
     """Test that the sensor fetches the apps only for an unknown app ID."""
     await setup_integration(hass, mock_config_entry)
     mock_sunshine_client.get_server_info.return_value = _server_info(current_app_id)
-    mock_sunshine_client.get_apps.return_value = [App(name="Renamed game", id=42)]
+    mock_sunshine_client.get_apps.return_value = [
+        App(
+            name="Renamed game",
+            id=42,
+            index=0,
+            has_cover=False,
+            id_uses_index=False,
+        )
+    ]
 
     # The second poll makes sure that a miss does not fetch the apps again.
     await _poll(hass, freezer)
