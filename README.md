@@ -12,11 +12,11 @@ The integration polls Sunshine every 10 seconds.
 
 ## Installation
 
-### HACS
+### Marketplace
 
-1. In HACS, open the menu and select **Custom repositories**.
-2. Add `https://github.com/the-component-factory/sunshine` with the type **Integration**.
-3. Install **Sunshine** and restart Home Assistant.
+1. In Home Assistant, go to **Settings** > **Marketplace**.
+2. Add `https://github.com/the-component-factory/sunshine` as a custom repository with the type **Integration**.
+3. Install **Sunshine**.
 
 ### Manual
 
@@ -24,12 +24,14 @@ Copy `custom_components/sunshine` into the `custom_components` folder of your Ho
 
 ## Configuration
 
-Go to **Settings** > **Devices & services** > **Add integration** and select **Sunshine**. Enter:
+Home Assistant finds Sunshine hosts on your network. When it finds one, it shows a **Discovered** card. Select **Add** and enter the username and password of the Sunshine Web UI.
+
+To add a host by hand, go to **Settings** > **Devices & services** > **Add integration** and select **Sunshine**. Enter:
 
 - **Host**: the hostname or IP address of the computer that runs Sunshine.
 - **Username** and **Password**: the credentials of the Sunshine Web UI.
+- **Port settings** > **Port**: the Port setting in Sunshine. The default is 47989. Change it only if you changed it in Sunshine.
 
 ## Limitations
 
-- Sunshine must use its default ports: 47989 (GameStream) and 47990 (Web UI).
 - The integration does not show which app streams. Sunshine reports only an app ID, and the integration cannot map that ID to a name.

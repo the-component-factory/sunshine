@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from xml.etree.ElementTree import ParseError
 
 import aiohttp
-from defusedxml import ElementTree as ET
+from defusedxml import ElementTree
 
-# Sunshine's default ports. The GameStream API is plain HTTP and needs no login.
-# The Web UI API uses HTTPS with a self-signed certificate and Basic auth.
-GAMESTREAM_PORT = 47989
-WEB_UI_PORT = 47990
+# Sunshine's default port. The GameStream API is plain HTTP on this port and
+# needs no login. The Web UI API uses HTTPS on this port + 1, with a
+# self-signed certificate and Basic auth.
+DEFAULT_PORT = 47989
 
 TIMEOUT = aiohttp.ClientTimeout(total=10)
 
@@ -34,6 +34,8 @@ class ServerInfo:
     hostname: str
     version: str
     streaming: bool
+    # Old NVIDIA GameStream hosts and some forks answer /serverinfo too.
+    is_sunshine: bool
 
 
 class SunshineClient:
@@ -45,37 +47,43 @@ class SunshineClient:
         host: str,
         username: str,
         password: str,
+        port: int = DEFAULT_PORT,
     ) -> None:
         """Initialize the client."""
         self._session = session
         self.host = host
+        self.port = port
         self._auth = aiohttp.BasicAuth(username, password)
 
     @property
     def web_ui_url(self) -> str:
         """Return the base URL of the Web UI."""
-        return f"https://{self.host}:{WEB_UI_PORT}"
+        return f"https://{self.host}:{self.port + 1}"
 
     async def get_server_info(self) -> ServerInfo:
         """Return the current server state."""
-        url = f"http://{self.host}:{GAMESTREAM_PORT}/serverinfo"
+        url = f"http://{self.host}:{self.port}/serverinfo"
         try:
             async with self._session.get(url, timeout=TIMEOUT) as resp:
                 resp.raise_for_status()
                 text = await resp.text()
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise SunshineConnectionError(f"Cannot reach {url}: {err}") from err
+            msg = f"Cannot reach {url}: {err}"
+            raise SunshineConnectionError(msg) from err
 
         try:
-            root = ET.fromstring(text)
+            root = ElementTree.fromstring(text)
         except ParseError as err:
-            raise SunshineError(f"Invalid response from {url}") from err
+            msg = f"Invalid response from {url}"
+            raise SunshineError(msg) from err
 
+        state = root.findtext("state", "")
         return ServerInfo(
             unique_id=root.findtext("uniqueid", ""),
             hostname=root.findtext("hostname", self.host),
             version=root.findtext("appversion", ""),
-            streaming=root.findtext("state") == "SUNSHINE_SERVER_BUSY",
+            streaming=state == "SUNSHINE_SERVER_BUSY",
+            is_sunshine=state.startswith("SUNSHINE_SERVER_"),
         )
 
     async def _web_request(self, method: str, path: str) -> None:
@@ -86,12 +94,15 @@ class SunshineClient:
                 method, url, auth=self._auth, timeout=TIMEOUT, allow_redirects=False
             ) as resp:
                 if resp.status in (301, 302, 307, 401):
-                    raise SunshineAuthError("Invalid Web UI credentials")
+                    msg = "Invalid Web UI credentials"
+                    raise SunshineAuthError(msg)
                 resp.raise_for_status()
         except aiohttp.ClientResponseError as err:
-            raise SunshineError(f"{method} {url} failed: {err.status}") from err
+            msg = f"{method} {url} failed: {err.status}"
+            raise SunshineError(msg) from err
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise SunshineConnectionError(f"Cannot reach {url}: {err}") from err
+            msg = f"Cannot reach {url}: {err}"
+            raise SunshineConnectionError(msg) from err
 
     async def check_auth(self) -> None:
         """Raise SunshineAuthError if the credentials are wrong."""

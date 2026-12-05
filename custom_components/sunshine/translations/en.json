@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "data": {
@@ -11,6 +12,29 @@
           "host": "The hostname or IP address of the computer that runs Sunshine.",
           "username": "The username you use to log in to the Sunshine Web UI.",
           "password": "The password you use to log in to the Sunshine Web UI."
+        },
+        "sections": {
+          "port_settings": {
+            "name": "Port settings",
+            "description": "Change this only if you changed the port in the Sunshine settings.",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "The Port setting in Sunshine. The Web UI runs on this port + 1."
+            }
+          }
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Sunshine was found on {name}. Enter the credentials of the Sunshine Web UI to add it.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The username you use to log in to the Sunshine Web UI.",
+          "password": "The password you use to log in to the Sunshine Web UI."
         }
       }
     },
@@ -20,7 +44,9 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "Device is already configured"
+      "already_configured": "Device is already configured",
+      "cannot_connect": "Failed to connect",
+      "not_sunshine": "The discovered device is not a Sunshine host."
     }
   },
   "entity": {
