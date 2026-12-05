@@ -32,4 +32,6 @@ class SunshineCurrentAppSensor(SunshineEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         """Return the name of the running app."""
-        return self.coordinator.data.current_app
+        if (app := self.coordinator.data.current_app) is None:
+            return None
+        return app.name

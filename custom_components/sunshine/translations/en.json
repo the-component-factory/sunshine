@@ -116,6 +116,11 @@
         }
       }
     },
+    "image": {
+      "current_app_cover": {
+        "name": "Current app cover"
+      }
+    },
     "sensor": {
       "current_app": {
         "name": "Current app"
@@ -135,6 +140,9 @@
   "exceptions": {
     "command_failed": {
       "message": "An error occurred while sending the command to Sunshine."
+    },
+    "cover_failed": {
+      "message": "An error occurred while fetching the app cover from Sunshine."
     },
     "invalid_auth": {
       "message": "Sunshine rejected the login."

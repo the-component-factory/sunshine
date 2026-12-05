@@ -18,6 +18,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.sunshine.const import DOMAIN
 
 UNIQUE_ID = "0123456789ABCDEF"
+COVER = b"\x89PNG\r\n\x1a\nsteam-big-picture"
 STEAM_DECK_UUID = "6E3C3F47-8D5E-4C3B-9A1E-2F7D6B8C9A01"
 TV_UUID = "1B2C3D4E-5F60-4718-89AB-CDEF01234567"
 STEAM_DECK_PAIRING = PendingPairing(
@@ -83,6 +84,7 @@ def mock_sunshine_client(
                 id_uses_index=False,
             ),
         ]
+        client.get_cover.return_value = COVER
         client.get_pending_pairings.return_value = pending_pairings
         client.get_system_info.return_value = SystemInfo(
             version="2025.628.4510", platform="windows"

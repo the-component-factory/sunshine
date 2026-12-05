@@ -6,6 +6,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 
 - **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
 - **Current app** sensor: the name of the app that Sunshine runs. It is unknown when no app runs, or when the integration cannot find the name of the app.
+- **Current app cover** image: the cover image of the app that Sunshine runs. It shows nothing when no app runs, when the app uses the default image of Sunshine, or when the integration cannot find the app.
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
 - **Access** switch for each paired Moonlight client: turn it off to block the client. Sunshine then ends the stream of that client. Home Assistant adds a switch when you pair a new client and removes it when you unpair the client.
@@ -186,7 +187,7 @@ automation:
 ## Limitations
 
 - The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
-- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown in these cases:
+- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown and the **Current app cover** image shows nothing in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
 - The **Pairing request** event can fire up to 10 seconds after Moonlight asks to pair, because the integration polls Sunshine.
