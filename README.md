@@ -4,7 +4,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 
 ## Features
 
-- **Streaming** binary sensor: on while an app streams.
+- **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
 

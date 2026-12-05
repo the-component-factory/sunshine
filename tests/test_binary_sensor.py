@@ -18,7 +18,7 @@ from syrupy.assertion import SnapshotAssertion
 
 from . import setup_integration
 
-ENTITY_ID = "binary_sensor.gaming_pc_streaming"
+ENTITY_ID = "binary_sensor.gaming_pc_app_running"
 
 
 @pytest.mark.usefixtures("mock_sunshine_client")
@@ -34,13 +34,13 @@ async def test_entities(
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
 
 
-async def test_streaming(
+async def test_app_running(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_sunshine_client: AsyncMock,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test that the binary sensor follows the stream state."""
+    """Test that the binary sensor follows the running app."""
     await setup_integration(hass, mock_config_entry)
     assert hass.states.get(ENTITY_ID).state == STATE_ON
 
