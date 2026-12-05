@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 from aiosunshine import (
     App,
     ClientIdentity,
-    GameStreamApp,
     PairedClient,
     PairingResult,
     PendingPairing,
@@ -127,10 +126,6 @@ def mock_sunshine_client(
             mac_address=MAC_ADDRESS,
             paired=True,
         )
-        client.get_app_list.return_value = [
-            GameStreamApp(id=1520446137, title="Desktop", hdr_supported=False),
-            GameStreamApp(id=881448767, title="Steam Big Picture", hdr_supported=True),
-        ]
         client.get_cover.return_value = COVER
         client.get_pending_pairings.return_value = pending_pairings
         client.get_system_info.return_value = SystemInfo(

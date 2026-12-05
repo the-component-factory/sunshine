@@ -42,7 +42,6 @@ async def async_get_config_entry_diagnostics(
         ),
         "clients": [asdict(client) for client in coordinator.data.clients.values()],
         "apps": [asdict(app) for app in coordinator.apps],
-        "paired_apps": [asdict(app) for app in coordinator.data.paired_apps],
         "update": asdict(update_data) if update_data is not None else None,
         "pending_pairings": [
             asdict(pairing) for pairing in coordinator.data.pending_pairings.values()

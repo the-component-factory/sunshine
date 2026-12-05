@@ -223,11 +223,11 @@ automation:
 ## Limitations
 
 - The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
-- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name. The **Current app** sensor is unknown and the **Current app cover** image shows nothing in these cases:
+- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name and to start the app. The **Current app** sensor is unknown, the **Current app cover** image shows nothing, and the **App** select cannot start the app in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
+- The integration gets the app list at setup, and again when Sunshine runs an app that is not in the list. To show apps that you added or changed in Sunshine, reload the host.
 - The **App** select starts an app only when no app runs. Sunshine does not start a second app. Close the running app first.
-- The **App** select gets the app list every 10 seconds. When Home Assistant cannot get the app list, for example because its access is turned off, the select keeps the last list. If Home Assistant restarts at that time, the select has no apps until the app list is available again.
 - The **Pairing request** event can fire up to 10 seconds after Moonlight asks to pair, because the integration polls Sunshine.
 - When pairing fails, the **Pair** action can take 10 seconds to report the error. Sunshine waits for Moonlight before it answers.
 
@@ -268,7 +268,7 @@ The **App** select shows an error that tells the cause:
 - **Access is turned off**: turn on the **Home Assistant access** switch in the configuration entities of the device.
 - **Not paired**: Sunshine does not know Home Assistant as a client anymore, for example after you removed it from the client list.
 - **Different certificate**: Sunshine made a new certificate, for example after you reinstalled it.
-- **Sunshine did not launch the app**: Sunshine has no display or encoder for the app. Make sure that a display is connected to the computer, or that a virtual display is set up.
+- **Sunshine did not launch the app**: Sunshine has no display or encoder for the app. Make sure that a display is connected to the computer, or that a virtual display is set up. If you changed the app in Sunshine, reload the host.
 
 To pair again after **Not paired** or **Different certificate**, delete the host and add it again.
 

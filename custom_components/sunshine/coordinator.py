@@ -5,7 +5,6 @@ from datetime import timedelta
 
 from aiosunshine import (
     App,
-    GameStreamApp,
     PairedClient,
     PendingPairing,
     Release,
@@ -42,8 +41,6 @@ class SunshineData:
     clients: dict[str, PairedClient]
     current_app: App | None
     pending_pairings: dict[str, PendingPairing]
-    # The GameStream app list, which only a paired Home Assistant gets.
-    paired_apps: list[GameStreamApp]
 
 
 class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
@@ -54,7 +51,6 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
     apps: list[App]
     # None marks an ID that is still unknown after a fetch of the apps.
     _apps_by_id: dict[int, App | None]
-    _paired_apps_failed = False
 
     def __init__(
         self, hass: HomeAssistant, entry: SunshineConfigEntry, client: SunshineClient
@@ -109,7 +105,6 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             clients={client.uuid: client for client in clients},
             current_app=self._current_app(server_info),
             pending_pairings={pairing.id: pairing for pairing in pending_pairings},
-            paired_apps=await self._async_fetch_paired_apps(),
         )
 
     async def _async_store_mac_address(self) -> None:
@@ -126,27 +121,6 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
                 self.config_entry,
                 data={**self.config_entry.data, CONF_MAC: mac_address},
             )
-
-    async def _async_fetch_paired_apps(self) -> list[GameStreamApp]:
-        if not self.paired:
-            return []
-        previous_apps = self.data.paired_apps if self.data else []
-        # The paired requests use another port and the client certificate.
-        # When they fail, for example because the user turned off the access
-        # of Home Assistant or Sunshine lost the pairing, the other entities
-        # keep working. The last known apps stay, so that a launch can still
-        # explain why it fails.
-        try:
-            apps = await self.client.get_app_list()
-        except SunshineError as err:
-            if not self._paired_apps_failed:
-                LOGGER.info("Could not fetch the paired app list: %s", err)
-                self._paired_apps_failed = True
-            return previous_apps
-        if self._paired_apps_failed:
-            LOGGER.info("Fetched the paired app list again")
-            self._paired_apps_failed = False
-        return apps
 
     async def async_refresh_apps(self) -> None:
         """Fetch the apps again and update the current app.

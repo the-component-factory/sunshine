@@ -1,23 +1,18 @@
 """Tests for the Sunshine app select."""
 
-from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from aiosunshine import (
-    GameStreamApp,
     PairedClient,
     ServerInfo,
     SunshineAppRunningError,
     SunshineCertificateMismatchError,
     SunshineClientNotAuthorizedError,
-    SunshineConnectionError,
     SunshineLaunchError,
 )
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.select import (
     ATTR_OPTION,
-    ATTR_OPTIONS,
     DOMAIN as SELECT_DOMAIN,
     SERVICE_SELECT_OPTION,
 )
@@ -26,11 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 import pytest
-from pytest_homeassistant.common import (
-    MockConfigEntry,
-    async_fire_time_changed,
-    snapshot_platform,
-)
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.sunshine.const import CONF_CLIENT_UUID
@@ -40,12 +31,6 @@ from .conftest import HOME_ASSISTANT_UUID, PAIRING_DATA, STEAM_DECK_UUID, UNIQUE
 
 ENTITY_ID = "select.gaming_pc_app"
 STEAM_DECK = PairedClient(name="Steam Deck", uuid=STEAM_DECK_UUID, enabled=True)
-
-
-async def _poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    freezer.tick(timedelta(seconds=10))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 async def _select(hass: HomeAssistant, option: str) -> None:
@@ -79,7 +64,7 @@ async def test_not_paired(
     """Test that an entry without pairing has no app select."""
     await setup_integration(hass, mock_config_entry)
     assert hass.states.get(ENTITY_ID) is None
-    mock_sunshine_client.get_app_list.assert_not_awaited()
+    mock_sunshine_client.get_paired_server_info.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -190,40 +175,22 @@ async def test_launch_errors(
         await _select(hass, "Desktop")
 
 
-async def test_app_list_unavailable(
+async def test_access_turned_off_at_setup(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_sunshine_client: AsyncMock,
-    freezer: FrozenDateTimeFactory,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test that a failed app list keeps the last apps and logs once."""
-    await setup_integration(hass, mock_config_entry)
-
-    mock_sunshine_client.get_app_list.side_effect = SunshineClientNotAuthorizedError
-    await _poll(hass, freezer)
-    await _poll(hass, freezer)
-    assert caplog.text.count("Could not fetch the paired app list") == 1
-    assert (state := hass.states.get(ENTITY_ID))
-    assert state.attributes[ATTR_OPTIONS] == ["Desktop", "Steam Big Picture"]
-
-    mock_sunshine_client.get_app_list.side_effect = None
-    mock_sunshine_client.get_app_list.return_value = [
-        GameStreamApp(id=42, title="Renamed game", hdr_supported=False)
+    """Test that a setup with access turned off still explains a launch error."""
+    mock_sunshine_client.get_paired_clients.return_value = [
+        PairedClient(name="Home Assistant", uuid=HOME_ASSISTANT_UUID, enabled=False)
     ]
-    await _poll(hass, freezer)
-    assert "Fetched the paired app list again" in caplog.text
-    assert (state := hass.states.get(ENTITY_ID))
-    assert state.attributes[ATTR_OPTIONS] == ["Renamed game"]
-
-
-async def test_app_list_unavailable_at_setup(
-    hass: HomeAssistant,
-    mock_config_entry: MockConfigEntry,
-    mock_sunshine_client: AsyncMock,
-) -> None:
-    """Test that a failed app list at setup leaves the select without options."""
-    mock_sunshine_client.get_app_list.side_effect = SunshineConnectionError
+    mock_sunshine_client.get_paired_server_info.side_effect = (
+        SunshineClientNotAuthorizedError
+    )
+    mock_sunshine_client.launch_app.side_effect = SunshineClientNotAuthorizedError
     await setup_integration(hass, mock_config_entry)
-    assert (state := hass.states.get(ENTITY_ID))
-    assert state.attributes[ATTR_OPTIONS] == []
+    with pytest.raises(
+        HomeAssistantError, match="because its access is turned off in Sunshine"
+    ):
+        await _select(hass, "Steam Big Picture")
+    mock_sunshine_client.launch_app.assert_awaited_once_with(881448767)

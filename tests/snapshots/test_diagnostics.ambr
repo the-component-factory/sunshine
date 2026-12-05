@@ -46,18 +46,6 @@
       'server_certificate': '**REDACTED**',
       'username': '**REDACTED**',
     }),
-    'paired_apps': list([
-      dict({
-        'hdr_supported': False,
-        'id': 1520446137,
-        'title': 'Desktop',
-      }),
-      dict({
-        'hdr_supported': True,
-        'id': 881448767,
-        'title': 'Steam Big Picture',
-      }),
-    ]),
     'pending_pairings': list([
       dict({
         'address': '192.168.1.42',

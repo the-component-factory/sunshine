@@ -41,29 +41,22 @@ class SunshineAppSelect(SunshineEntity, SelectEntity):
 
     @property
     def options(self) -> list[str]:
-        """Return the titles of the apps."""
-        return [app.title for app in self.coordinator.data.paired_apps]
+        """Return the names of the apps."""
+        return [app.name for app in self.coordinator.apps]
 
     @property
     def current_option(self) -> str | None:
-        """Return the title of the running app."""
-        server_info = self.coordinator.data.server_info
-        if not server_info.streaming:
+        """Return the name of the running app."""
+        if (app := self.coordinator.data.current_app) is None:
             return None
-        return next(
-            (
-                app.title
-                for app in self.coordinator.data.paired_apps
-                if app.id == server_info.current_app_id
-            ),
-            None,
-        )
+        return app.name
 
     async def async_select_option(self, option: str) -> None:
         """Launch the app."""
-        app = next(
-            app for app in self.coordinator.data.paired_apps if app.title == option
-        )
+        # The Web UI app list does not need the pairing. A launch then reaches
+        # Sunshine also when Sunshine blocks Home Assistant, and the error can
+        # explain that its access is turned off.
+        app = next(app for app in self.coordinator.apps if app.name == option)
         try:
             await self.coordinator.client.launch_app(app.id)
         except SunshineClientNotAuthorizedError as err:

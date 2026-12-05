@@ -273,4 +273,3 @@ async def test_no_paired_requests_without_pairing(
     """Test that an entry without pairing sends no paired requests."""
     await setup_integration(hass, mock_config_entry)
     mock_sunshine_client.get_paired_server_info.assert_not_awaited()
-    mock_sunshine_client.get_app_list.assert_not_awaited()
