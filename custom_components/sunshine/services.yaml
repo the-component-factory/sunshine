@@ -1,0 +1,30 @@
+pair:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: sunshine
+    pin:
+      required: true
+      example: "1234"
+      selector:
+        text:
+    pairing_id:
+      selector:
+        text:
+    name:
+      example: "Steam Deck"
+      selector:
+        text:
+
+cancel_pairing:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: sunshine
+    pairing_id:
+      selector:
+        text:
