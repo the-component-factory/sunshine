@@ -1,6 +1,6 @@
 """Data update coordinator for the Sunshine integration."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from aiosunshine import (
@@ -39,7 +39,7 @@ class SunshineData:
 
     server_info: ServerInfo
     clients: dict[str, PairedClient]
-    current_app: str | None
+    current_app: App | None
     pending_pairings: dict[str, PendingPairing]
 
 
@@ -50,7 +50,7 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
     system_info: SystemInfo
     apps: list[App]
     # None marks an ID that is still unknown after a fetch of the apps.
-    _app_names: dict[int, str | None]
+    _apps_by_id: dict[int, App | None]
 
     def __init__(
         self, hass: HomeAssistant, entry: SunshineConfigEntry, client: SunshineClient
@@ -85,10 +85,10 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
             pending_pairings = await self.client.get_pending_pairings()
             app_id = server_info.current_app_id
             # A new name or cover gives an app a new ID.
-            if server_info.streaming and app_id not in self._app_names:
+            if server_info.streaming and app_id not in self._apps_by_id:
                 await self._async_fetch_apps()
                 # Remember a miss, so that the next polls do not fetch the apps again.
-                self._app_names.setdefault(app_id, None)
+                self._apps_by_id.setdefault(app_id, None)
         except SunshineAuthenticationError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
@@ -100,13 +100,28 @@ class SunshineCoordinator(DataUpdateCoordinator[SunshineData]):
         return SunshineData(
             server_info=server_info,
             clients={client.uuid: client for client in clients},
-            current_app=self._app_names.get(app_id) if server_info.streaming else None,
+            current_app=self._current_app(server_info),
             pending_pairings={pairing.id: pairing for pairing in pending_pairings},
+        )
+
+    async def async_refresh_apps(self) -> None:
+        """Fetch the apps again and update the current app.
+
+        Call this when Sunshine reports that the app list changed.
+        """
+        await self._async_fetch_apps()
+        self.async_set_updated_data(
+            replace(self.data, current_app=self._current_app(self.data.server_info))
         )
 
     async def _async_fetch_apps(self) -> None:
         self.apps = await self.client.get_apps()
-        self._app_names = {app.id: app.name for app in self.apps}
+        self._apps_by_id = {app.id: app for app in self.apps}
+
+    def _current_app(self, server_info: ServerInfo) -> App | None:
+        if not server_info.streaming:
+            return None
+        return self._apps_by_id.get(server_info.current_app_id)
 
 
 @dataclass(frozen=True)
