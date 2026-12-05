@@ -7,6 +7,7 @@ requires-python = ">=3.14.2"
 [dependency-groups]
 dev = [
     "aiosunshine==1.1.0",
+    "mypy==2.4.1",
     "pytest-cov==7.1.0",
     "pytest-homeassistant==2026.12.0",
     "ruff==0.17.6",
@@ -22,6 +23,20 @@ testpaths = ["tests"]
 # Let Home Assistant install its httpx alias before respx is imported.
 addopts = "-p no:respx --cov=custom_components.sunshine --cov-report=term-missing"
 pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.14"
+files = ["custom_components/sunshine"]
+strict = true
+# Extra checks that Home Assistant core enables for strictly typed modules.
+local_partial_types = true
+strict_bytes = true
+warn_unreachable = true
+enable_error_code = [
+  "ignore-without-code",
+  "redundant-self",
+  "truthy-iterable",
+]
 
 [tool.ruff]
 target-version = "py314"

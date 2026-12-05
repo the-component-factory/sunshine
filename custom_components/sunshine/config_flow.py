@@ -14,36 +14,36 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNA
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-import voluptuous as vol
+import probatio
 
 from . import create_client
 from .const import CONF_PORT_SETTINGS, DEFAULT_PORT, DOMAIN, LOGGER
 
 PORT_SETTINGS_SECTION = section(
-    vol.Schema({vol.Required(CONF_PORT, default=DEFAULT_PORT): cv.port}),
+    probatio.Schema({probatio.Required(CONF_PORT, default=DEFAULT_PORT): cv.port}),
     {"collapsed": True},
 )
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_USERNAME): str,
-        vol.Required(CONF_PASSWORD): str,
-        vol.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
+        probatio.Required(CONF_HOST): str,
+        probatio.Required(CONF_USERNAME): str,
+        probatio.Required(CONF_PASSWORD): str,
+        probatio.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
     }
 )
 
-STEP_RECONFIGURE_DATA_SCHEMA = vol.Schema(
+STEP_RECONFIGURE_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
+        probatio.Required(CONF_HOST): str,
+        probatio.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
     }
 )
 
-STEP_CREDENTIALS_DATA_SCHEMA = vol.Schema(
+STEP_CREDENTIALS_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_USERNAME): str,
-        vol.Required(CONF_PASSWORD): str,
+        probatio.Required(CONF_USERNAME): str,
+        probatio.Required(CONF_PASSWORD): str,
     }
 )
 
