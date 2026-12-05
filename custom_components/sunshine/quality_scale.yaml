@@ -63,7 +63,9 @@ rules:
   exception-translations: done
   icon-translations: done
   reconfiguration-flow: done
-  repair-issues: done
+  repair-issues:
+    status: exempt
+    comment: To fix a lost pairing, the user removes the host and adds it again.
   stale-devices:
     status: exempt
     comment: Each config entry is one Sunshine host.

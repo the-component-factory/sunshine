@@ -20,7 +20,6 @@ from aiosunshine import (
 )
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
-from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -69,65 +68,6 @@ STEP_CREDENTIALS_DATA_SCHEMA = probatio.Schema(
 )
 
 
-async def async_pair(
-    hass: HomeAssistant, data: Mapping[str, Any]
-) -> tuple[dict[str, Any] | None, dict[str, str]]:
-    """Pair Home Assistant with Sunshine as a GameStream client.
-
-    Return the entry data of the pairing, or the form errors. The data is
-    empty when Sunshine is too old to pair, because all other features work
-    without pairing.
-    """
-    identity = await hass.async_add_executor_job(ClientIdentity.generate)
-    client = create_client(hass, data)
-    try:
-        result, errors = await _async_pair_client(client, identity)
-    except SunshinePairingUnsupportedError:
-        LOGGER.debug("Sunshine is too old to pair, continuing without pairing")
-        return {}, {}
-    except SunshineAuthenticationError:
-        return None, {"base": "invalid_auth"}
-    except SunshineConnectionError:
-        return None, {"base": "cannot_connect"}
-    except SunshineError:
-        LOGGER.exception("Unexpected error")
-        return None, {"base": "unknown"}
-    if result is None:
-        return None, errors
-    return {
-        CONF_CLIENT_UNIQUE_ID: identity.unique_id,
-        CONF_CLIENT_CERTIFICATE: identity.certificate_pem,
-        CONF_CLIENT_PRIVATE_KEY: identity.private_key_pem,
-        CONF_SERVER_CERTIFICATE: result.server_certificate_pem,
-        CONF_CLIENT_UUID: result.client_uuid,
-    }, {}
-
-
-async def _async_pair_client(
-    client: SunshineClient, identity: ClientIdentity
-) -> tuple[PairingResult | None, dict[str, str]]:
-    """Pair the identity and return the result or the pairing error.
-
-    Errors that are not pairing errors, such as a lost connection, pass
-    through to the caller.
-    """
-    try:
-        result = await client.pair_client(identity, name=PAIRING_CLIENT_NAME)
-    except SunshinePairingWrongPinError:
-        error = "pairing_wrong_pin"
-    except SunshinePairingNotGenuineError:
-        error = "pairing_not_genuine"
-    except SunshinePairingInProgressError:
-        error = "pairing_in_progress"
-    except SunshinePairingTimeoutError:
-        error = "pairing_timeout"
-    except SunshinePairingError:
-        error = "pairing_failed"
-    else:
-        return result, {}
-    return None, {"base": error}
-
-
 class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Sunshine."""
 
@@ -151,6 +91,62 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "unknown"}
         return info, {}
 
+    async def _async_pair(
+        self, data: dict[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        """Pair Home Assistant with Sunshine as a GameStream client.
+
+        Return the entry data of the pairing. The data is empty when Sunshine
+        is too old to pair, because all other features work without pairing.
+        """
+        identity = await self.hass.async_add_executor_job(ClientIdentity.generate)
+        client = create_client(self.hass, data)
+        try:
+            result, errors = await self._async_pair_client(client, identity)
+        except SunshinePairingUnsupportedError:
+            LOGGER.debug("Sunshine is too old to pair, continuing without pairing")
+            return {}, {}
+        except SunshineAuthenticationError:
+            return None, {"base": "invalid_auth"}
+        except SunshineConnectionError:
+            return None, {"base": "cannot_connect"}
+        except SunshineError:
+            LOGGER.exception("Unexpected error")
+            return None, {"base": "unknown"}
+        if result is None:
+            return None, errors
+        return {
+            CONF_CLIENT_UNIQUE_ID: identity.unique_id,
+            CONF_CLIENT_CERTIFICATE: identity.certificate_pem,
+            CONF_CLIENT_PRIVATE_KEY: identity.private_key_pem,
+            CONF_SERVER_CERTIFICATE: result.server_certificate_pem,
+            CONF_CLIENT_UUID: result.client_uuid,
+        }, {}
+
+    async def _async_pair_client(
+        self, client: SunshineClient, identity: ClientIdentity
+    ) -> tuple[PairingResult | None, dict[str, str]]:
+        """Pair the identity and return the result or the pairing error.
+
+        Errors that are not pairing errors, such as a lost connection, pass
+        through to the caller.
+        """
+        try:
+            result = await client.pair_client(identity, name=PAIRING_CLIENT_NAME)
+        except SunshinePairingWrongPinError:
+            error = "pairing_wrong_pin"
+        except SunshinePairingNotGenuineError:
+            error = "pairing_not_genuine"
+        except SunshinePairingInProgressError:
+            error = "pairing_in_progress"
+        except SunshinePairingTimeoutError:
+            error = "pairing_timeout"
+        except SunshinePairingError:
+            error = "pairing_failed"
+        else:
+            return result, {}
+        return None, {"base": error}
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -167,7 +163,7 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             if info is not None:
                 await self.async_set_unique_id(info.unique_id)
                 self._abort_if_unique_id_configured()
-                pairing, errors = await async_pair(self.hass, data)
+                pairing, errors = await self._async_pair(data)
                 if pairing is not None:
                     return self.async_create_entry(
                         title=info.hostname, data=data | pairing
@@ -220,7 +216,7 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
             }
             info, errors = await self._async_validate(data)
             if info is not None:
-                pairing, errors = await async_pair(self.hass, data)
+                pairing, errors = await self._async_pair(data)
                 if pairing is not None:
                     return self.async_create_entry(
                         title=info.hostname, data=data | pairing
@@ -288,7 +284,7 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
                 # address. Pair only an entry that has no pairing yet.
                 pairing: dict[str, Any] | None = {}
                 if CONF_CLIENT_CERTIFICATE not in reconfigure_entry.data:
-                    pairing, errors = await async_pair(self.hass, data)
+                    pairing, errors = await self._async_pair(data)
                 if pairing is not None:
                     return self.async_update_reload_and_abort(
                         reconfigure_entry, data_updates=data_updates | pairing

@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .const import CONF_CLIENT_UUID, DOMAIN
 from .coordinator import SunshineConfigEntry, SunshineCoordinator
 from .entity import SunshineEntity
 
@@ -60,16 +60,11 @@ class SunshineAppSelect(SunshineEntity, SelectEntity):
         try:
             await self.coordinator.client.launch_app(app.id)
         except SunshineClientNotAuthorizedError as err:
-            if self.coordinator.access_turned_off(self.coordinator.data.clients):
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="access_turned_off"
-                ) from err
-            self.coordinator.async_create_pairing_issue("not_paired")
             raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="not_paired"
+                translation_domain=DOMAIN,
+                translation_key=self._not_authorized_reason(),
             ) from err
         except SunshineCertificateMismatchError as err:
-            self.coordinator.async_create_pairing_issue("certificate_changed")
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="certificate_changed"
             ) from err
@@ -85,5 +80,13 @@ class SunshineAppSelect(SunshineEntity, SelectEntity):
                 translation_key="launch_failed",
                 translation_placeholders={"app": option},
             ) from err
-        self.coordinator.async_delete_pairing_issue()
         await self.coordinator.async_request_refresh()
+
+    def _not_authorized_reason(self) -> str:
+        # Sunshine rejects a blocked client and an unpaired client the same
+        # way. Only the client list tells them apart.
+        uuid = self.coordinator.config_entry.data.get(CONF_CLIENT_UUID)
+        client = self.coordinator.data.clients.get(uuid) if uuid else None
+        if client is not None and not client.enabled:
+            return "access_turned_off"
+        return "not_paired"
