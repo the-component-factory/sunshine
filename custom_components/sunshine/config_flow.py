@@ -19,15 +19,24 @@ import voluptuous as vol
 from . import create_client
 from .const import CONF_PORT_SETTINGS, DEFAULT_PORT, DOMAIN, LOGGER
 
+PORT_SETTINGS_SECTION = section(
+    vol.Schema({vol.Required(CONF_PORT, default=DEFAULT_PORT): cv.port}),
+    {"collapsed": True},
+)
+
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_USERNAME): str,
         vol.Required(CONF_PASSWORD): str,
-        vol.Required(CONF_PORT_SETTINGS): section(
-            vol.Schema({vol.Required(CONF_PORT, default=DEFAULT_PORT): cv.port}),
-            {"collapsed": True},
-        ),
+        vol.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
+    }
+)
+
+STEP_RECONFIGURE_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
     }
 )
 
@@ -168,5 +177,40 @@ class SunshineConfigFlow(ConfigFlow, domain=DOMAIN):
                 user_input or {CONF_USERNAME: reauth_entry.data[CONF_USERNAME]},
             ),
             description_placeholders={"name": reauth_entry.title},
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the host or port of a Sunshine host."""
+        errors: dict[str, str] = {}
+        reconfigure_entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            data_updates = {
+                CONF_HOST: user_input[CONF_HOST],
+                CONF_PORT: user_input[CONF_PORT_SETTINGS][CONF_PORT],
+            }
+            info, errors = await self._async_validate(
+                {**reconfigure_entry.data, **data_updates}
+            )
+            if info is not None:
+                await self.async_set_unique_id(info.unique_id)
+                self._abort_if_unique_id_mismatch()
+                return self.async_update_reload_and_abort(
+                    reconfigure_entry, data_updates=data_updates
+                )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_RECONFIGURE_DATA_SCHEMA,
+                user_input
+                or {
+                    CONF_HOST: reconfigure_entry.data[CONF_HOST],
+                    CONF_PORT_SETTINGS: {CONF_PORT: reconfigure_entry.data[CONF_PORT]},
+                },
+            ),
+            description_placeholders={"name": reconfigure_entry.title},
             errors=errors,
         )

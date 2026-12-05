@@ -285,3 +285,63 @@ async def test_reauth_unique_id_mismatch(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "unique_id_mismatch"
+
+
+async def test_reconfigure_flow(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test changing the host and port."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+
+    mock_sunshine_client.get_server_info.side_effect = SunshineConnectionError
+    reconfigure_input = {
+        CONF_HOST: "192.168.1.5",
+        CONF_PORT_SETTINGS: {CONF_PORT: 48000},
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], reconfigure_input
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    mock_sunshine_client.get_server_info.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], reconfigure_input
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data == {
+        CONF_HOST: "192.168.1.5",
+        CONF_USERNAME: "user",
+        CONF_PASSWORD: "pass",
+        CONF_PORT: 48000,
+    }
+
+
+async def test_reconfigure_unique_id_mismatch(
+    hass: HomeAssistant,
+    mock_sunshine_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that reconfigure aborts for a different Sunshine host."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    mock_sunshine_client.get_server_info.return_value = ServerInfo(
+        unique_id="FEDCBA9876543210",
+        hostname="other-pc",
+        current_app_id=0,
+        is_sunshine=True,
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: "192.168.1.9", CONF_PORT_SETTINGS: {CONF_PORT: 47989}},
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unique_id_mismatch"
+    assert mock_config_entry.data[CONF_HOST] == "192.168.1.2"
