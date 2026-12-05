@@ -46,6 +46,13 @@ class SunshineCurrentAppCoverImage(SunshineEntity, ImageEntity):
             return None
         return app.id
 
+    @property
+    @override
+    def available(self) -> bool:
+        """Return if the running app has a cover."""
+        app = self.coordinator.data.current_app
+        return super().available and app is not None and app.has_cover
+
     @callback
     @override
     def _handle_coordinator_update(self) -> None:

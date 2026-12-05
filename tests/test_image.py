@@ -1,6 +1,7 @@
 """Tests for the Sunshine image."""
 
 from collections.abc import Generator
+from dataclasses import replace
 from datetime import timedelta
 from http import HTTPStatus
 from unittest.mock import AsyncMock, patch
@@ -13,7 +14,7 @@ from aiosunshine import (
     SunshineError,
 )
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import STATE_UNKNOWN, Platform
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 import pytest
@@ -56,6 +57,10 @@ def _server_info(current_app_id: int) -> ServerInfo:
 
 def _app(name: str, app_id: int, index: int) -> App:
     return App(name=name, id=app_id, index=index, has_cover=True, id_uses_index=False)
+
+
+COVER_APP = _app("Steam Big Picture", STEAM_BIG_PICTURE_ID, 1)
+NO_COVER_APP = replace(COVER_APP, has_cover=False)
 
 
 async def _poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -108,31 +113,57 @@ async def test_cover(
 
 
 @pytest.mark.parametrize(
-    ("current_app_id", "cover", "cover_fetches"),
+    ("current_app_id", "steam_big_picture"),
     [
-        pytest.param(STEAM_BIG_PICTURE_ID, None, 1, id="default_image"),
-        pytest.param(0, COVER, 0, id="no_app"),
-        pytest.param(1234, COVER, 0, id="unknown_app"),
+        pytest.param(STEAM_BIG_PICTURE_ID, NO_COVER_APP, id="default_image"),
+        pytest.param(0, COVER_APP, id="no_app"),
+        pytest.param(1234, COVER_APP, id="unknown_app"),
     ],
 )
-async def test_no_cover(
+async def test_unavailable_without_cover(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     mock_config_entry: MockConfigEntry,
     mock_sunshine_client: AsyncMock,
+    freezer: FrozenDateTimeFactory,
     current_app_id: int,
-    cover: bytes | None,
-    cover_fetches: int,
+    steam_big_picture: App,
 ) -> None:
-    """Test that the image has no content without a cover."""
+    """Test that the image is unavailable until an app with a cover runs."""
     mock_sunshine_client.get_server_info.return_value = _server_info(current_app_id)
-    mock_sunshine_client.get_cover.return_value = cover
+    mock_sunshine_client.get_apps.return_value = [
+        _app("Desktop", DESKTOP_ID, 0),
+        steam_big_picture,
+    ]
+    mock_sunshine_client.get_cover.return_value = None
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(ENTITY_ID).state == STATE_UNAVAILABLE
+    status, _ = await _fetch_image(hass_client)
+    assert status == HTTPStatus.INTERNAL_SERVER_ERROR
+
+    mock_sunshine_client.get_server_info.return_value = _server_info(DESKTOP_ID)
+    mock_sunshine_client.get_cover.return_value = b"desktop"
+    await _poll(hass, freezer)
+
+    assert hass.states.get(ENTITY_ID).state != STATE_UNAVAILABLE
+    assert await _fetch_image(hass_client) == (HTTPStatus.OK, b"desktop")
+
+
+async def test_missing_cover(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_config_entry: MockConfigEntry,
+    mock_sunshine_client: AsyncMock,
+) -> None:
+    """Test that the image has no content when Sunshine cannot find the cover."""
+    mock_sunshine_client.get_cover.return_value = None
     await setup_integration(hass, mock_config_entry)
 
     status, _ = await _fetch_image(hass_client)
 
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR
-    assert mock_sunshine_client.get_cover.await_count == cover_fetches
+    mock_sunshine_client.get_cover.assert_awaited_once()
 
 
 async def test_app_change(

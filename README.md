@@ -6,7 +6,7 @@ A Home Assistant custom integration for [Sunshine](https://github.com/LizardByte
 
 - **App running** binary sensor: on while Sunshine runs an app. The app keeps running after Moonlight disconnects, until you quit it or press **Close app**.
 - **Current app** sensor: the name of the app that Sunshine runs. It is unknown when no app runs, or when the integration cannot find the name of the app.
-- **Current app cover** image: the cover image of the app that Sunshine runs. It shows nothing when no app runs, when the app uses the default image of Sunshine, or when the integration cannot find the app.
+- **Current app cover** image: the cover image of the app that Sunshine runs. It is unavailable when no app runs, when the app uses the default image of Sunshine, or when the integration cannot find the app.
 - **App** select: shows the app that Sunshine runs. Select an app to start it on the computer. Moonlight does not have to stream. Only a paired host has this entity. See [Pairing](#pairing).
 - **Close app** button: stops the app that streams.
 - **Restart** button: restarts Sunshine.
@@ -223,7 +223,7 @@ automation:
 ## Limitations
 
 - The **Sunshine version** entity can show an old installed version for up to 3 hours after you update Sunshine.
-- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name and to start the app. The **Current app** sensor is unknown, the **Current app cover** image shows nothing, and the **App** select cannot start the app in these cases:
+- Sunshine reports only an app ID. The integration computes the ID of each app the same way Sunshine does, to find the name and to start the app. The **Current app** sensor is unknown, the **Current app cover** image is unavailable, and the **App** select cannot start the app in these cases:
   - Sunshine cannot read the cover image of the app.
   - The name or the cover image path of the app contains an environment variable.
 - The integration gets the app list at setup, and again when Sunshine runs an app that is not in the list. To show apps that you added or changed in Sunshine, reload the host.
