@@ -224,6 +224,7 @@ async def test_zeroconf_not_sunshine(
         unique_id="FEDCBA9876543210",
         hostname="old-pc",
         current_app_id=0,
+        https_port=47984,
         is_sunshine=False,
     )
     result = await hass.config_entries.flow.async_init(
@@ -278,6 +279,7 @@ async def test_reauth_unique_id_mismatch(
         unique_id="FEDCBA9876543210",
         hostname="other-pc",
         current_app_id=0,
+        https_port=47984,
         is_sunshine=True,
     )
     result = await hass.config_entries.flow.async_configure(
@@ -336,6 +338,7 @@ async def test_reconfigure_unique_id_mismatch(
         unique_id="FEDCBA9876543210",
         hostname="other-pc",
         current_app_id=0,
+        https_port=47984,
         is_sunshine=True,
     )
     result = await hass.config_entries.flow.async_configure(

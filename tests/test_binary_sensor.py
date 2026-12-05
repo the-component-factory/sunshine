@@ -48,6 +48,7 @@ async def test_app_running(
         unique_id="0123456789ABCDEF",
         hostname="gaming-pc",
         current_app_id=0,
+        https_port=47984,
         is_sunshine=True,
     )
     freezer.tick(timedelta(seconds=10))

@@ -27,6 +27,7 @@ def _server_info(current_app_id: int) -> ServerInfo:
         unique_id=UNIQUE_ID,
         hostname="gaming-pc",
         current_app_id=current_app_id,
+        https_port=47984,
         is_sunshine=True,
     )
 
