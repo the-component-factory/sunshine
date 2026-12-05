@@ -47,6 +47,27 @@
           "username": "The username you use to log in to the Sunshine Web UI.",
           "password": "The password you use to log in to the Sunshine Web UI."
         }
+      },
+      "reconfigure": {
+        "description": "Change the host or port of Sunshine on {name}.",
+        "data": {
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of the computer that runs Sunshine."
+        },
+        "sections": {
+          "port_settings": {
+            "name": "Port settings",
+            "description": "Change this only if you changed the port in the Sunshine settings.",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "The Port setting in Sunshine. The Web UI runs on this port + 1."
+            }
+          }
+        }
       }
     },
     "error": {
@@ -59,6 +80,7 @@
       "cannot_connect": "Failed to connect",
       "not_sunshine": "The discovered device is not a Sunshine host.",
       "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Re-configuration was successful",
       "unique_id_mismatch": "The host now runs a different Sunshine installation. Add it as a new Sunshine host."
     }
   },
