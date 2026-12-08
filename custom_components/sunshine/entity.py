@@ -23,15 +23,17 @@ class SunshineEntity(CoordinatorEntity[SunshineCoordinator]):
         # Every config flow step sets the unique ID before it creates the entry.
         assert unique_id is not None  # noqa: S101
         self._attr_unique_id = f"{unique_id}_{key}"
+        mac_address = coordinator.config_entry.data.get(CONF_MAC)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, unique_id)},
+            connections=(
+                {(CONNECTION_NETWORK_MAC, format_mac(mac_address))}
+                if mac_address
+                else set()
+            ),
             name=coordinator.data.server_info.hostname,
             manufacturer="LizardByte",
             model="Sunshine",
             sw_version=coordinator.system_info.version,
             configuration_url=str(coordinator.client.web_ui_url),
         )
-        if mac_address := coordinator.config_entry.data.get(CONF_MAC):
-            self._attr_device_info["connections"] = {
-                (CONNECTION_NETWORK_MAC, format_mac(mac_address))
-            }
