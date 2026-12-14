@@ -22,6 +22,11 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import probatio
 
@@ -44,11 +49,13 @@ PORT_SETTINGS_SECTION = section(
     {"collapsed": True},
 )
 
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
 STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_HOST): str,
         probatio.Required(CONF_USERNAME): str,
-        probatio.Required(CONF_PASSWORD): str,
+        probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
         probatio.Required(CONF_PORT_SETTINGS): PORT_SETTINGS_SECTION,
     }
 )
@@ -63,7 +70,7 @@ STEP_RECONFIGURE_DATA_SCHEMA = probatio.Schema(
 STEP_CREDENTIALS_DATA_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_USERNAME): str,
-        probatio.Required(CONF_PASSWORD): str,
+        probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
     }
 )
 
